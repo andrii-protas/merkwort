@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12151c" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Merkwort">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<title>Merkwort</title>
+<style>
+:root{
+  --bg:#f6f3ee; --card:#fffdf9; --ink:#1c2230; --muted:#6b6f7a; --line:#e6dfd3; --soft:#efe9df;
+  --accent:#16233b; --accent-ink:#fff;
+  --der:#2563eb; --die:#d6336c; --das:#12a150;
+  --again:#d9480f; --hard:#c28a00; --good:#2b8a3e; --easy:#1971c2;
+  --ok-bg:#e6f4ea; --almost-bg:#fff4d6; --bad-bg:#fde8e4;
+  --radius:18px;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#12151c; --card:#1b202b; --ink:#eef0f4; --muted:#9aa1ad; --line:#2a3140; --soft:#222838;
+    --accent:#e9edf5; --accent-ink:#12151c;
+    --der:#6ea8ff; --die:#ff7aa8; --das:#4fd18a;
+    --ok-bg:#16301f; --almost-bg:#3a3012; --bad-bg:#3a1d17; }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;padding-top:var(--safe-t);padding-bottom:calc(76px + var(--safe-b))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+input,select,textarea{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%}
+textarea{min-height:120px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+main{max-width:760px;margin:0 auto;padding:18px 20px 28px}
+h1{font-size:30px;letter-spacing:-.02em;margin:6px 0 2px}
+h2{font-size:20px;margin:26px 0 10px}
+.sub{color:var(--muted);font-size:15px}
+.row{display:flex;gap:10px;align-items:center}
+.spacer{flex:1}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:14px 18px;font-weight:600;background:var(--soft)}
+.btn.primary{background:var(--accent);color:var(--accent-ink)}
+.btn.wide{width:100%;padding:18px;font-size:19px}
+.btn.small{padding:8px 12px;font-size:15px;border-radius:10px}
+.btn.danger{color:var(--again)}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.4}
+.art-der{color:var(--der)} .art-die{color:var(--die)} .art-das{color:var(--das)}
+
+/* tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:4px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 10px calc(6px + var(--safe-b));z-index:20}
+nav.tabs button{flex:0 1 150px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:12px;color:var(--muted);font-size:12px;font-weight:600}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--ink)}
+body.studying nav.tabs{display:none}
+body.studying{padding-bottom:var(--safe-b)}
+
+/* home */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.stat b{display:block;font-size:30px;letter-spacing:-.02em;line-height:1.1}
+.stat span{color:var(--muted);font-size:14px}
+.stat.new b{color:var(--easy)} .stat.learn b{color:var(--again)} .stat.rev b{color:var(--good)}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;padding:10px 6px;border-radius:10px;font-weight:600;font-size:15px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-size:15px;font-weight:600;color:var(--muted);display:flex;gap:8px;align-items:center}
+.chip.on{border-color:var(--accent);color:var(--ink)}
+.chip .bar{width:38px;height:5px;border-radius:3px;background:var(--soft);overflow:hidden}
+.chip .bar i{display:block;height:100%;background:var(--good)}
+.hint{border:1px dashed var(--line);border-radius:14px;padding:12px 14px;color:var(--muted);font-size:15px;margin-top:18px}
+.streak{font-weight:700;font-size:15px;background:var(--soft);border-radius:999px;padding:6px 12px}
+
+/* study */
+.studybar{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.counts{font-weight:700;font-size:15px;display:flex;gap:12px}
+.counts .n{color:var(--easy)} .counts .l{color:var(--again)} .counts .r{color:var(--good)}
+.counts .cur{text-decoration:underline;text-underline-offset:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:26px 26px 22px;min-height:min(52vh,560px);display:flex;flex-direction:column;box-shadow:0 10px 30px -18px rgba(0,0,0,.25)}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.front{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0 10px;gap:10px;cursor:pointer}
+.word{font-size:clamp(30px,5.5vw,46px);font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.word.ru{font-weight:600}
+.typehint{color:var(--muted);font-size:15px}
+.speak{width:44px;height:44px;border-radius:50%;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.speak svg{width:22px;height:22px}
+.back{border-top:1px solid var(--line);padding-top:18px;margin-top:8px;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.answer{display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;font-size:clamp(24px,4vw,32px);font-weight:700;margin-bottom:12px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:16px;margin:8px 0 4px}
+.facts dt{color:var(--muted)} .facts dd{margin:0}
+.example{background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:12px;display:flex;gap:12px;align-items:flex-start}
+.example .de{font-weight:600}
+.example .tr{color:var(--muted);font-size:15px;margin-top:2px}
+.actions{margin-top:16px}
+.grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grades button{border-radius:14px;padding:12px 4px 10px;background:var(--card);border:1.5px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:700}
+.grades button small{color:var(--muted);font-weight:600;font-size:13px}
+.grades .g1{color:var(--again)} .grades .g2{color:var(--hard)} .grades .g3{color:var(--good)} .grades .g4{color:var(--easy)}
+.grades button.sugg{border-color:currentColor;box-shadow:0 0 0 2px currentColor inset}
+.typebox{width:100%;max-width:520px;margin-top:10px}
+.typebox input{font-size:22px;text-align:center;padding:14px}
+.uml{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+.uml button{min-width:44px;padding:8px 10px;border-radius:10px;background:var(--soft);font-weight:700;font-size:18px}
+.verdict{border-radius:14px;padding:12px 14px;margin-bottom:12px;font-weight:600}
+.verdict.ok{background:var(--ok-bg)} .verdict.almost,.verdict.art{background:var(--almost-bg)} .verdict.wrong{background:var(--bad-bg)}
+.verdict .yours{font-weight:400;color:var(--muted);font-size:15px;margin-top:2px}
+.undo{font-size:14px;color:var(--muted);font-weight:600}
+.done{text-align:center;padding:50px 10px}
+.done .big{font-size:56px}
+
+/* list */
+.search{display:flex;gap:8px;margin:10px 0 14px}
+.search select{width:auto;max-width:45%}
+.list{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.item:last-child{border-bottom:0}
+.item .w{font-weight:650}
+.item .t{color:var(--muted);font-size:14px}
+.badge{font-size:12px;font-weight:700;border-radius:999px;padding:3px 9px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.badge.l{color:var(--again)} .badge.r{color:var(--good)}
+.count{color:var(--muted);font-size:14px;margin-bottom:8px}
+
+/* sheet */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:40;display:flex;align-items:flex-end;justify-content:center;animation:fadebg .2s}
+@keyframes fadebg{from{opacity:0}}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:22px 22px calc(22px + var(--safe-b));animation:up .25s ease}
+@media (min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:24px}}
+@keyframes up{from{transform:translateY(40px);opacity:.5}}
+
+/* forms */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:14px;color:var(--muted);font-weight:600;margin-bottom:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.artpick{display:flex;gap:6px}
+.artpick button{flex:1;padding:12px 0;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700}
+.artpick button.on{border-color:currentColor;box-shadow:0 0 0 1.5px currentColor inset}
+.setrow{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.setrow:last-child{border-bottom:0}
+.setrow .lbl{flex:1}
+.setrow .lbl small{display:block;color:var(--muted);font-size:14px}
+.setrow select{width:auto}
+.switch{width:52px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.switch.on{background:var(--good)} .switch.on::after{transform:translateX(20px)}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);padding:10px 16px;border-radius:12px;font-weight:600;z-index:60;animation:fade .2s}
+@media (max-width:520px){ .grades button small{font-size:12px} main{padding:14px 14px 24px} .card{padding:20px 18px 18px} }
+</style>
+</head>
+<body>
+<main id="view"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="14" height="16" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v14"/></svg>Lernen</button>
+  <button data-tab="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>Karten</button>
+  <button data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Hinzufügen</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Mehr</button>
+</nav>
+<script src="deck.js"></script>
+<script>
+(() => {
+'use strict';
+const TOPICS = {A:'Arbeit & Ausbildung', I:'IT & Daten', M:'Amt & Alltag', G:'Gesellschaft', J:'Adjektive', V:'Verben C1', P:'Verben + Präp.', N:'Nomen-Verb', R:'Redemittel', K:'Konnektoren', U:'Meine Wörter'};
+const TYPES = {n:'Nomen', v:'Verb', a:'Adjektiv / Adverb', p:'Ausdruck'};
+const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
+const KEY = 'merkwort.v1';
+const ICON_SPEAK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ───────── storage ─────────
+function defaults(){ return {v:1, settings:{newPerDay:15, autoSpeak:true, rate:0.9, voice:'', dir:'de', topics:Object.keys(TOPICS)}, cards:{}, custom:[], days:{}}; }
+function load(){
+  try { const raw = localStorage.getItem(KEY); if (raw){ const d = JSON.parse(raw), def = defaults();
+    return {...def, ...d, settings:{...def.settings, ...(d.settings||{})}}; } } catch(e){}
+  return defaults();
+}
+let S = load();
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ toast('Speichern fehlgeschlagen'); } }
+
+// ───────── deck ─────────
+const topicOrder = Object.keys(TOPICS);
+const perTopic = {};
+const BUILTIN = (window.DECK || []).map(r => {
+  const i = perTopic[r[0]] = (perTopic[r[0]] ?? -1) + 1;
+  return {id:'b:' + (r[2] ? r[2] + ' ' : '') + r[3], t:r[0], y:r[1], art:r[2], de:r[3], pl:r[4], ru:r[5], ex:r[6]||'', exRu:r[7]||'', g:r[8]||'', rank: i*100 + topicOrder.indexOf(r[0])};
+});
+const allCards = () => S.custom.map(c => ({...c, rank:-1})).concat(BUILTIN);
+const activeCards = () => { const t = new Set(S.settings.topics); return allCards().filter(c => t.has(c.t)); };
+const full = c => (c.art ? c.art + ' ' : '') + c.de;
+const artHtml = c => c.art ? `<span class="art-${esc(c.art)}">${esc(c.art)}</span> ${esc(c.de)}` : esc(c.de);
+const dirKey = () => S.settings.dir === 'de' ? 'de' : 'ru';
+const skey = (c, d = dirKey()) => c.id + '|' + d;
+
+// ───────── days (Tageswechsel um 4 Uhr) ─────────
+function dayStart(ts = Date.now()){ const d = new Date(ts - 4*HOUR); d.setHours(0,0,0,0); return d.getTime() + 4*HOUR; }
+function dayKey(ts = Date.now()){ const d = new Date(ts - 4*HOUR); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function today(){ const k = dayKey(); return S.days[k] || (S.days[k] = {n:{de:0,ru:0}, r:0, extra:0}); }
+function streak(){ let n = 0, ts = Date.now(); if (!S.days[dayKey(ts)]?.r) ts -= DAY; while (S.days[dayKey(ts)]?.r){ n++; ts -= DAY; } return n; }
+
+// ───────── scheduler (Anki-ähnlich) ─────────
+const STEPS = [1, 10]; // Minuten
+const dayDue = d => dayStart() + d*DAY;
+function sched(st0, g, now = Date.now()){
+  const n = {s:0, ef:2.5, iv:0, step:0, reps:0, lapses:0, due:now, ...st0};
+  n.reps++;
+  const grad = d => { n.s = 2; n.iv = d; n.step = 0; n.due = dayDue(d); };
+  if (n.s === 0){ n.s = 1; n.step = 0; }
+  if (n.s === 1){
+    if (g === 1){ n.step = 0; n.due = now + STEPS[0]*MIN; }
+    else if (g === 2){ n.due = now + (n.step === 0 ? 6 : STEPS[n.step]*1.5)*MIN; }
+    else if (g === 3){ n.step++; if (n.step >= STEPS.length) grad(1); else n.due = now + STEPS[n.step]*MIN; }
+    else grad(4);
+  } else if (n.s === 3){
+    if (g === 1) n.due = now + 10*MIN;
+    else if (g === 2) n.due = now + 15*MIN;
+    else { n.s = 2; n.due = dayDue(n.iv); }
+  } else {
+    const late = Math.max(0, (now - n.due) / DAY);
+    if (g === 1){ n.lapses++; n.ef = Math.max(1.3, n.ef - .2); n.iv = Math.max(1, Math.round(n.iv*.5)); n.s = 3; n.due = now + 10*MIN; }
+    else if (g === 2){ n.ef = Math.max(1.3, n.ef - .15); n.iv = Math.max(n.iv + 1, Math.round(n.iv*1.2)); n.due = dayDue(n.iv); }
+    else if (g === 3){ n.iv = Math.max(n.iv + 1, Math.round((n.iv + late/2) * n.ef)); n.due = dayDue(n.iv); }
+    else { n.ef += .15; n.iv = Math.max(n.iv + 2, Math.round((n.iv + late) * n.ef * 1.3)); n.due = dayDue(n.iv); }
+    n.iv = Math.min(n.iv, 365); if (n.s === 2) n.due = dayDue(n.iv);
+  }
+  return n;
+}
+function fmtNext(n, now){
+  if (n.s === 2){ const d = Math.max(1, Math.round((n.due - dayStart(now)) / DAY)); return fmtIv(d * DAY); }
+  return fmtIv(n.due - now);
+}
+function fmtIv(ms){
+  const m = Math.max(1, Math.round(ms / MIN));
+  if (m < 60) return m + ' Min';
+  if (m < 60*20) return Math.round(m/60) + ' Std';
+  const d = Math.max(1, Math.round(ms / DAY));
+  if (d < 31) return d + ' T';
+  if (d < 365) return (d/30).toFixed(d < 90 ? 1 : 0).replace('.', ',') + ' Mon';
+  return (d/365).toFixed(1).replace('.', ',') + ' J';
+}
+
+function buckets(){
+  const now = Date.now(), dk = dirKey(), b = {learn:[], later:[], rev:[], fresh:[]};
+  for (const c of activeCards()){
+    const st = S.cards[skey(c, dk)];
+    if (!st || st.s === 0) b.fresh.push(c);
+    else if (st.s === 1 || st.s === 3) (st.due <= now ? b.learn : b.later).push(c);
+    else if (st.due <= now) b.rev.push(c);
+  }
+  const due = c => S.cards[skey(c, dk)].due;
+  b.learn.sort((x,y) => due(x) - due(y)); b.later.sort((x,y) => due(x) - due(y)); b.rev.sort((x,y) => due(x) - due(y));
+  b.fresh.sort((x,y) => x.rank - y.rank);
+  const t = today();
+  b.newLeft = Math.max(0, Math.min(b.fresh.length, S.settings.newPerDay + (t.extra||0) - (t.n[dk]||0)));
+  return b;
+}
+function pickNext(lastId){
+  const b = buckets(), now = Date.now();
+  const ahead = b.later.filter(c => S.cards[skey(c)].due - now < 20*MIN);
+  const pools = [b.learn, b.rev, b.newLeft > 0 ? b.fresh : [], ahead];
+  for (const p of pools){ const c = p.find(x => x.id !== lastId); if (c) return c; }
+  for (const p of pools){ if (p[0]) return p[0]; }
+  return null;
+}
+function status(c, d = dirKey()){
+  const st = S.cards[skey(c, d)];
+  if (!st || st.s === 0) return {cls:'', txt:'Neu'};
+  if (st.s !== 2) return {cls:'l', txt:'Lernen'};
+  return {cls:'r', txt: st.iv >= 21 ? 'Sicher · ' + fmtIv(st.iv*DAY) : fmtIv(st.iv*DAY)};
+}
+
+// ───────── speech ─────────
+let voices = [];
+function loadVoices(){ voices = (window.speechSynthesis?.getVoices() || []).filter(v => /^de(-|_|$)/i.test(v.lang)); }
+if ('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function pickVoice(){
+  if (!voices.length) loadVoices();
+  return voices.find(v => v.name === S.settings.voice)
+    || voices.find(v => /premium|enhanced|erweitert/i.test(v.name) && /de-DE/i.test(v.lang))
+    || voices.find(v => /anna|helena|petra|markus/i.test(v.name))
+    || voices.find(v => /de-DE/i.test(v.lang)) || voices[0];
+}
+function speak(text){
+  if (!('speechSynthesis' in window) || !text) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/…|\.\.\./g, ', ').replace(/\bjdm\.\s*/g, '').replace(/\s+,/g, ','));
+  u.lang = 'de-DE'; const v = pickVoice(); if (v) u.voice = v; u.rate = S.settings.rate;
+  speechSynthesis.speak(u);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-say]'); if (b){ e.stopPropagation(); speak(b.dataset.say); }
+}, true);
+const sayBtn = text => `<button class="speak" data-say="${esc(text)}" aria-label="Aussprechen">${ICON_SPEAK}</button>`;
+
+// ───────── answer check ─────────
+function norm(s){ return String(s).toLowerCase().replace(/…|\.\.\./g,' ').replace(/\b(jdm|jdn|etw)\./g,' ').replace(/[.,!?;:()„“"'’‚‘«»–—-]/g,' ').replace(/\s+/g,' ').trim(); }
+const deUml = s => s.replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
+function lev(a, b){
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let p = Array.from({length:n+1}, (_, j) => j);
+  let pp = null;
+  for (let i = 1; i <= m; i++){ const q = [i]; for (let j = 1; j <= n; j++){
+    q[j] = Math.min(p[j]+1, q[j-1]+1, p[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    if (pp && i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) q[j] = Math.min(q[j], pp[j-2] + 1); }
+    pp = p; p = q; }
+  return p[n];
+}
+function check(input, c){
+  const exp = norm(full(c)), got = norm(input);
+  if (!got) return {r:'wrong', msg:'Keine Antwort'};
+  if (got === exp) return {r:'ok', msg:'Richtig!'};
+  if (deUml(got) === deUml(exp)) return {r:'almost', msg:'Fast – achte auf Umlaute / ß'};
+  if (c.art){
+    const m = got.match(/^(der|die|das)\s+(.*)$/), body = m ? m[2] : got, want = deUml(norm(c.de));
+    if ((!m || m[1] !== c.art) && (deUml(body) === want || lev(deUml(body), want) <= 1))
+      return {r:'art', msg: m ? `Wort richtig, Artikel falsch – es heißt „${c.art}“` : `Artikel fehlt – es heißt „${c.art}“`};
+  }
+  if (lev(deUml(got), deUml(exp)) <= Math.max(1, Math.floor(exp.length / 10))) return {r:'almost', msg:'Fast – kleiner Tippfehler'};
+  return {r:'wrong', msg:'Leider falsch'};
+}
+const SUGGEST = {ok:3, almost:2, art:1, wrong:1};
+
+// ───────── UI helpers ─────────
+const view = $('#view');
+let tab = 'home';
+function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
+function setTab(t){
+  tab = t; document.body.classList.remove('studying');
+  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ({home:viewHome, list:viewList, add:viewAdd, settings:viewSettings})[t]();
+  window.scrollTo(0, 0);
+}
+$$('#tabs button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+// ───────── HOME ─────────
+function viewHome(){
+  const b = buckets(), dk = dirKey(), t = today();
+  const all = allCards();
+  const topicStats = Object.keys(TOPICS).map(k => {
+    const cs = all.filter(c => c.t === k); if (!cs.length) return null;
+    const known = cs.filter(c => S.cards[skey(c, dk)]?.s === 2).length;
+    return {k, n:cs.length, known};
+  }).filter(Boolean);
+  const dueTotal = b.learn.length + b.rev.length + b.newLeft;
+  const st = streak();
+  view.innerHTML = `
+    <div class="row"><div><h1>Merkwort</h1><div class="sub">Deutsch B2 → C1 · ${all.length} Karten</div></div><div class="spacer"></div>
+      ${st ? `<div class="streak">🔥 ${st} ${st === 1 ? 'Tag' : 'Tage'}</div>` : ''}</div>
+    <div class="stats">
+      <div class="stat new"><b>${b.newLeft}</b><span>Neu heute</span></div>
+      <div class="stat learn"><b>${b.learn.length + b.later.length}</b><span>Im Lernen</span></div>
+      <div class="stat rev"><b>${b.rev.length}</b><span>Wiederholen</span></div>
+    </div>
+    <div class="seg" id="dir">
+      <button data-d="de">DE → RU</button><button data-d="ru">RU → DE</button><button data-d="type">✍︎ Tippen</button>
+    </div>
+    <div class="sub" style="margin:8px 2px 16px">${({de:'Deutsches Wort sehen – Bedeutung erinnern.', ru:'Russisch sehen – deutsches Wort mit Artikel erinnern.', type:'Russisch sehen – deutsches Wort eintippen. Fortschritt wie bei RU → DE.'})[S.settings.dir]}</div>
+    <button class="btn primary wide" id="go">${dueTotal ? 'Lernen starten' : (b.later.length ? 'Weiterlernen' : 'Heute alles erledigt ✓')}</button>
+    <div class="sub" style="text-align:center;margin-top:8px">Heute: ${t.r} Antworten · ${(t.n.de||0) + (t.n.ru||0)} neue Karten</div>
+    <h2>Themen</h2>
+    <div class="chips" id="topics">${topicStats.map(s => `<button class="chip ${S.settings.topics.includes(s.k) ? 'on' : ''}" data-k="${s.k}">${esc(TOPICS[s.k])} <span class="bar"><i style="width:${Math.round(100*s.known/s.n)}%"></i></span><small>${s.known}/${s.n}</small></button>`).join('')}</div>
+    ${isStandalone() ? '' : `<div class="hint">📲 <b>Auf dem iPad installieren:</b> In Safari auf „Teilen“ tippen → „Zum Home-Bildschirm“. Dann startet die App im Vollbild und funktioniert offline.</div>`}
+  `;
+  $$('#dir button').forEach(x => { x.classList.toggle('on', x.dataset.d === S.settings.dir); x.onclick = () => { S.settings.dir = x.dataset.d; save(); viewHome(); }; });
+  $$('#topics .chip').forEach(x => x.onclick = () => {
+    const k = x.dataset.k, set = new Set(S.settings.topics);
+    set.has(k) ? set.delete(k) : set.add(k);
+    if (!set.size){ toast('Mindestens ein Thema'); return; }
+    S.settings.topics = [...set]; save(); viewHome();
+  });
+  $('#go').onclick = () => startStudy();
+}
+
+// ───────── STUDY ─────────
+let study = {card:null, revealed:false, result:null, typed:'', lastId:null, undo:null};
+function startStudy(){ document.body.classList.add('studying'); $$('#tabs button').forEach(b => b.classList.remove('on')); study.lastId = null; study.undo = null; nextCard(); }
+function nextCard(){
+  const c = pickNext(study.lastId);
+  study.card = c; study.revealed = false; study.result = null; study.typed = '';
+  drawStudy();
+  if (c && S.settings.autoSpeak && S.settings.dir === 'de') speak(full(c));
+}
+function countsHtml(){
+  const b = buckets(), c = study.card, st = c && S.cards[skey(c)];
+  const cur = !st || st.s === 0 ? 'n' : (st.s === 2 ? 'r' : 'l');
+  return `<div class="counts"><span class="n ${cur==='n'?'cur':''}">${b.newLeft}</span><span class="l ${cur==='l'?'cur':''}">${b.learn.length + b.later.length}</span><span class="r ${cur==='r'?'cur':''}">${b.rev.length}</span></div>`;
+}
+function backHtml(c){
+  const dir = S.settings.dir;
+  const head = dir === 'de'
+    ? `<div class="answer">${esc(c.ru)}</div>`
+    : `<div class="answer"><span>${artHtml(c)}</span>${sayBtn(full(c))}</div>`;
+  const facts = [];
+  if (c.y === 'n' && c.pl) facts.push(['Plural', esc(c.pl)]);
+  if (c.g) facts.push(['Grammatik', esc(c.g)]);
+  return `<div class="back">${head}
+    ${facts.length ? `<dl class="facts">${facts.map(f => `<dt>${f[0]}</dt><dd>${f[1]}</dd>`).join('')}</dl>` : ''}
+    ${c.ex ? `<div class="example">${sayBtn(c.ex)}<div><div class="de">${esc(c.ex)}</div>${c.exRu ? `<div class="tr">${esc(c.exRu)}</div>` : ''}</div></div>` : ''}
+  </div>`;
+}
+function drawStudy(){
+  const c = study.card, dir = S.settings.dir;
+  const top = `<div class="studybar"><button class="btn small" id="quit">✕ Beenden</button><div class="spacer"></div>${study.undo ? '<button class="undo" id="undo">↶ Rückgängig</button>' : ''}${countsHtml()}</div>`;
+  if (!c){
+    const t = today(), b = buckets();
+    view.innerHTML = top + `<div class="done"><div class="big">🎉</div><h1>Für heute fertig</h1>
+      <p class="sub">${t.r} Antworten heute${b.later.length ? ` · ${b.later.length} Karten kommen gleich wieder` : ''}.</p>
+      <div class="row" style="justify-content:center;gap:10px;margin-top:20px;flex-wrap:wrap">
+        ${b.fresh.length ? '<button class="btn" id="more">+10 neue Karten</button>' : ''}
+        <button class="btn primary" id="home">Zur Übersicht</button></div></div>`;
+    $('#quit').onclick = $('#home').onclick = () => setTab('home');
+    if ($('#more')) $('#more').onclick = () => { today().extra = (today().extra||0) + 10; save(); nextCard(); };
+    if ($('#undo')) $('#undo').onclick = doUndo;
+    return;
+  }
+  const meta = `<div class="meta"><span>${esc(TOPICS[c.t] || '')}</span><span>${esc(TYPES[c.y] || '')}</span></div>`;
+  let front;
+  if (dir === 'de'){
+    front = `<div class="word">${artHtml(c)}</div>${sayBtn(full(c))}`;
+  } else {
+    const hint = c.y === 'n' ? 'Nomen – mit Artikel' : (TYPES[c.y] || '');
+    front = `<div class="word ru">${esc(c.ru)}</div><div class="typehint">${esc(hint)}</div>`;
+    if (dir === 'type' && !study.revealed){
+      front += `<div class="typebox"><input id="ans" lang="de" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Deutsch eingeben …" value="${esc(study.typed)}">
+        <div class="uml">${['ä','ö','ü','ß','Ä','Ö','Ü'].map(u => `<button data-u="${u}">${u}</button>`).join('')}</div></div>`;
+    }
+  }
+  let verdict = '';
+  if (study.result){
+    const r = study.result;
+    verdict = `<div class="verdict ${r.r}">${r.r === 'ok' ? '✓' : r.r === 'wrong' ? '✕' : '≈'} ${esc(r.msg)}${r.r !== 'ok' ? `<div class="yours">Deine Antwort: ${esc(study.typed || '—')}</div>` : ''}</div>`;
+  }
+  let actions;
+  if (!study.revealed){
+    actions = dir === 'type'
+      ? `<div class="grid2"><button class="btn" id="dunno">Weiß nicht</button><button class="btn primary" id="check">Prüfen</button></div>`
+      : `<button class="btn primary wide" id="flip">Antwort zeigen</button>`;
+  } else {
+    const st = S.cards[skey(c)], now = Date.now(), sugg = study.result ? SUGGEST[study.result.r] : 0;
+    const names = ['Nochmal','Schwer','Gut','Leicht'];
+    actions = `<div class="grades">${[1,2,3,4].map(g => `<button class="g${g} ${g===sugg?'sugg':''}" data-g="${g}">${names[g-1]}<small>${fmtNext(sched(st, g, now), now)}</small></button>`).join('')}</div>`;
+  }
+  view.innerHTML = top + `<div class="card" id="card">${meta}<div class="front" id="front">${front}</div>${study.revealed ? verdict + backHtml(c) : ''}</div><div class="actions">${actions}</div>`;
+
+  $('#quit').onclick = () => setTab('home');
+  if ($('#undo')) $('#undo').onclick = doUndo;
+  if (!study.revealed && dir !== 'type') $('#front').onclick = reveal;
+  if ($('#flip')) $('#flip').onclick = reveal;
+  if ($('#check')) $('#check').onclick = () => { study.typed = $('#ans').value; study.result = check(study.typed, c); reveal(); };
+  if ($('#dunno')) $('#dunno').onclick = () => { study.typed = $('#ans').value; study.result = {r:'wrong', msg:'Weiß nicht'}; reveal(); };
+  const inp = $('#ans');
+  if (inp){
+    inp.addEventListener('input', () => study.typed = inp.value);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); $('#check').click(); } });
+    $$('.uml button').forEach(u => u.addEventListener('pointerdown', e => {
+      e.preventDefault(); const s = inp.selectionStart ?? inp.value.length, en = inp.selectionEnd ?? s;
+      inp.value = inp.value.slice(0, s) + u.dataset.u + inp.value.slice(en); inp.setSelectionRange(s+1, s+1); study.typed = inp.value; inp.focus();
+    }));
+    setTimeout(() => inp.focus(), 60);
+  }
+  $$('.grades button').forEach(x => x.onclick = () => grade(+x.dataset.g));
+}
+function reveal(){
+  study.revealed = true; drawStudy();
+  if (S.settings.autoSpeak && S.settings.dir !== 'de') speak(full(study.card));
+}
+function grade(g){
+  const c = study.card, k = skey(c), dk = dirKey(), t = today(), prev = S.cards[k];
+  const wasNew = !prev || prev.s === 0;
+  study.undo = {k, prev: prev ? {...prev} : undefined, wasNew, dk, card:c};
+  S.cards[k] = sched(prev, g);
+  t.r++; if (wasNew) t.n[dk] = (t.n[dk]||0) + 1;
+  save(); study.lastId = c.id; nextCard();
+}
+function doUndo(){
+  const u = study.undo; if (!u) return;
+  if (u.prev) S.cards[u.k] = u.prev; else delete S.cards[u.k];
+  const t = today(); t.r = Math.max(0, t.r - 1); if (u.wasNew) t.n[u.dk] = Math.max(0, (t.n[u.dk]||0) - 1);
+  save(); study.undo = null; study.card = u.card; study.revealed = false; study.result = null; study.typed = ''; study.lastId = null; drawStudy();
+}
+document.addEventListener('keydown', e => {
+  if (!document.body.classList.contains('studying') || !study.card || $('.sheet-bg')) return;
+  if (e.target.tagName === 'INPUT' && !study.revealed) return;
+  if (!study.revealed && (e.key === ' ' || e.key === 'Enter')){ e.preventDefault(); if ($('#flip')) reveal(); }
+  else if (study.revealed && /^[1-4]$/.test(e.key)){ e.preventDefault(); grade(+e.key); }
+  else if (study.revealed && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); grade(study.result ? SUGGEST[study.result.r] : 3); }
+});
+
+// ───────── LIST ─────────
+let listQ = '', listT = '';
+function viewList(){
+  view.innerHTML = `<h1>Karten</h1>
+    <div class="search"><input id="q" type="search" placeholder="Suchen (DE oder RU) …" value="${esc(listQ)}">
+      <select id="t"><option value="">Alle Themen</option>${Object.entries(TOPICS).map(([k,v]) => `<option value="${k}" ${listT===k?'selected':''}>${esc(v)}</option>`).join('')}</select></div>
+    <div class="count" id="cnt"></div><div class="list" id="list"></div>`;
+  const draw = () => {
+    const q = norm(listQ);
+    const cs = allCards().filter(c => (!listT || c.t === listT) && (!q || norm(full(c) + ' ' + c.ru).includes(q)));
+    $('#cnt').textContent = `${cs.length} Karten · Status für ${S.settings.dir === 'de' ? 'DE → RU' : 'RU → DE'}`;
+    $('#list').innerHTML = cs.map(c => { const s = status(c); return `<button class="item" data-id="${esc(c.id)}"><div style="flex:1;min-width:0"><div class="w">${artHtml(c)}</div><div class="t">${esc(c.ru)}</div></div><span class="badge ${s.cls}">${esc(s.txt)}</span></button>`; }).join('') || '<div class="item sub">Nichts gefunden</div>';
+    $$('#list .item[data-id]').forEach(x => x.onclick = () => openCard(x.dataset.id));
+  };
+  $('#q').oninput = e => { listQ = e.target.value; draw(); };
+  $('#t').onchange = e => { listT = e.target.value; draw(); };
+  draw();
+}
+function sheet(html){
+  const bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.innerHTML = `<div class="sheet">${html}</div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) bg.remove(); });
+  document.body.appendChild(bg); return bg;
+}
+function openCard(id){
+  const c = allCards().find(x => x.id === id); if (!c) return;
+  const sd = status(c, 'de'), sr = status(c, 'ru'), own = c.id.startsWith('u:');
+  const bg = sheet(`
+    <div class="meta"><span>${esc(TOPICS[c.t]||'')}</span><span>${esc(TYPES[c.y]||'')}</span></div>
+    <div class="answer" style="margin-top:14px"><span>${artHtml(c)}</span>${sayBtn(full(c))}</div>
+    <dl class="facts"><dt>Bedeutung</dt><dd>${esc(c.ru)}</dd>${c.pl ? `<dt>Plural</dt><dd>${esc(c.pl)}</dd>` : ''}${c.g ? `<dt>Grammatik</dt><dd>${esc(c.g)}</dd>` : ''}
+      <dt>DE → RU</dt><dd><span class="badge ${sd.cls}">${esc(sd.txt)}</span></dd><dt>RU → DE</dt><dd><span class="badge ${sr.cls}">${esc(sr.txt)}</span></dd></dl>
+    ${c.ex ? `<div class="example">${sayBtn(c.ex)}<div><div class="de">${esc(c.ex)}</div>${c.exRu ? `<div class="tr">${esc(c.exRu)}</div>` : ''}</div></div>` : ''}
+    <div class="row" style="flex-wrap:wrap;margin-top:18px;gap:8px">
+      <button class="btn small" id="known">✓ Kenne ich schon</button>
+      <button class="btn small" id="reset">↺ Fortschritt zurücksetzen</button>
+      ${own ? '<button class="btn small" id="edit">✎ Bearbeiten</button><button class="btn small danger" id="del">Löschen</button>' : ''}
+      <div class="spacer"></div><button class="btn small primary" id="close">Schließen</button>
+    </div>`);
+  const refresh = () => { bg.remove(); if (tab === 'list') viewList(); };
+  $('#close', bg).onclick = () => bg.remove();
+  $('#known', bg).onclick = () => { for (const d of ['de','ru']) S.cards[c.id+'|'+d] = {s:2, ef:2.6, iv:30, step:0, reps:1, lapses:0, due:dayDue(30)}; save(); toast('Als bekannt markiert'); refresh(); };
+  $('#reset', bg).onclick = () => { delete S.cards[c.id+'|de']; delete S.cards[c.id+'|ru']; save(); toast('Zurückgesetzt'); refresh(); };
+  if (own){
+    $('#del', bg).onclick = () => { if (!confirm('Karte löschen?')) return; S.custom = S.custom.filter(x => x.id !== c.id); delete S.cards[c.id+'|de']; delete S.cards[c.id+'|ru']; save(); refresh(); };
+    $('#edit', bg).onclick = () => { bg.remove(); setTab('add'); fillForm(c); };
+  }
+}
+
+// ───────── ADD ─────────
+let editingId = null;
+function viewAdd(){
+  editingId = null;
+  view.innerHTML = `<h1>Hinzufügen</h1><div class="sub">Eigene Wörter landen im Thema „Meine Wörter“ und kommen zuerst dran.</div>
+    <div class="panel" style="margin-top:16px">
+      <div class="field"><label>Artikel</label><div class="artpick" id="art">
+        <button data-a="" class="on">—</button><button data-a="der" class="art-der">der</button><button data-a="die" class="art-die">die</button><button data-a="das" class="art-das">das</button></div></div>
+      <div class="grid2"><div class="field"><label>Deutsch *</label><input id="f-de" lang="de" autocapitalize="off" autocorrect="off" placeholder="z. B. Anfrage"></div>
+      <div class="field"><label>Plural</label><input id="f-pl" lang="de" autocapitalize="off" placeholder="z. B. die Anfragen"></div></div>
+      <div class="field"><label>Русский *</label><input id="f-ru" lang="ru" placeholder="например: запрос"></div>
+      <div class="field"><label>Beispielsatz</label><input id="f-ex" lang="de" placeholder="Ich habe eine Anfrage geschickt."></div>
+      <div class="field"><label>Перевод примера</label><input id="f-exru" lang="ru"></div>
+      <div class="grid2"><div class="field"><label>Wortart</label><select id="f-y">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+      <div class="field"><label>Grammatik / Notiz</label><input id="f-g" lang="de" placeholder="z. B. an + Akk"></div></div>
+      <button class="btn primary wide" id="save">Karte speichern</button>
+    </div>
+    <h2>Mehrere auf einmal</h2>
+    <div class="panel">
+      <div class="sub" style="margin-bottom:10px">Eine Karte pro Zeile: <b>Deutsch ; Русский ; Beispiel ; Перевод</b> (Beispiel optional). Artikel einfach davorschreiben.</div>
+      <textarea id="bulk" lang="de" autocapitalize="off" placeholder="die Anfrage ; запрос ; Ich habe eine Anfrage geschickt. ; Я отправил запрос.&#10;sich beschweren über ; жаловаться на"></textarea>
+      <button class="btn wide" id="bulkgo" style="margin-top:10px">Importieren</button>
+    </div>`;
+  let art = '';
+  const setArt = a => { art = a; $$('#art button').forEach(b => b.classList.toggle('on', b.dataset.a === a)); if (a) $('#f-y').value = 'n'; };
+  $$('#art button').forEach(b => b.onclick = () => setArt(b.dataset.a));
+  window._setArt = setArt;
+  $('#save').onclick = () => {
+    const de = $('#f-de').value.trim(), ru = $('#f-ru').value.trim();
+    if (!de || !ru){ toast('Deutsch und Русский ausfüllen'); return; }
+    let a = art, word = de; const m = de.match(/^(der|die|das)\s+(.+)$/i); if (m && !a){ a = m[1].toLowerCase(); word = m[2]; }
+    const card = {id: editingId || 'u:' + Date.now().toString(36), t:'U', y: a ? 'n' : $('#f-y').value, art:a, de:word, pl:$('#f-pl').value.trim(), ru, ex:$('#f-ex').value.trim(), exRu:$('#f-exru').value.trim(), g:$('#f-g').value.trim()};
+    const i = S.custom.findIndex(x => x.id === card.id);
+    if (i >= 0) S.custom[i] = card; else S.custom.unshift(card);
+    if (!S.settings.topics.includes('U')) S.settings.topics.push('U');
+    save(); toast(editingId ? 'Gespeichert' : 'Karte hinzugefügt'); viewAdd();
+  };
+  $('#bulkgo').onclick = () => {
+    const lines = $('#bulk').value.split('\n').map(l => l.trim()).filter(Boolean); let n = 0;
+    for (const l of lines){
+      const p = l.split(/\s*[;|\t]\s*/); if (p.length < 2 || !p[0] || !p[1]) continue;
+      const m = p[0].match(/^(der|die|das)\s+(.+)$/i);
+      const isVerb = /^(sich\s+)?[a-zäöüß]+(en|ern|eln)(\s|$)/.test(p[0]) && !m;
+      S.custom.unshift({id:'u:' + Date.now().toString(36) + n, t:'U', y: m ? 'n' : (p[0].includes(' ') && !isVerb ? 'p' : (isVerb ? 'v' : 'a')), art: m ? m[1].toLowerCase() : '', de: m ? m[2] : p[0], pl:'', ru:p[1], ex:p[2]||'', exRu:p[3]||'', g:''});
+      n++;
+    }
+    if (!n){ toast('Keine gültigen Zeilen'); return; }
+    if (!S.settings.topics.includes('U')) S.settings.topics.push('U');
+    save(); toast(`${n} Karten importiert`); $('#bulk').value = '';
+  };
+}
+function fillForm(c){
+  editingId = c.id; window._setArt(c.art || '');
+  $('#f-de').value = c.de; $('#f-pl').value = c.pl || ''; $('#f-ru').value = c.ru; $('#f-ex').value = c.ex || ''; $('#f-exru').value = c.exRu || ''; $('#f-y').value = c.y; $('#f-g').value = c.g || '';
+  $('#save').textContent = 'Änderungen speichern';
+}
+
+// ───────── SETTINGS ─────────
+function viewSettings(){
+  loadVoices();
+  view.innerHTML = `<h1>Mehr</h1>
+    <div class="panel" style="margin-top:16px">
+      <div class="setrow"><div class="lbl">Neue Karten pro Tag<small>pro Richtung</small></div><select id="npd">${[5,10,15,20,30,50].map(n => `<option ${n===S.settings.newPerDay?'selected':''}>${n}</option>`).join('')}</select></div>
+      <div class="setrow"><div class="lbl">Automatisch vorlesen<small>beim Anzeigen des deutschen Wortes</small></div><button class="switch ${S.settings.autoSpeak?'on':''}" id="auto" aria-label="Automatisch vorlesen"></button></div>
+      <div class="setrow"><div class="lbl">Sprechtempo<small id="rv">${S.settings.rate.toFixed(2).replace('.', ',')}×</small></div><input type="range" id="rate" min="0.6" max="1.2" step="0.05" value="${S.settings.rate}" style="width:180px;padding:0"></div>
+      <div class="setrow"><div class="lbl">Stimme<small>${voices.length ? voices.length + ' deutsche Stimmen' : 'Keine deutsche Stimme gefunden'}</small></div>
+        <select id="voice"><option value="">Automatisch</option>${voices.map(v => `<option ${v.name===S.settings.voice?'selected':''}>${esc(v.name)}</option>`).join('')}</select>
+        <button class="speak" data-say="Ich arbeite mich gerade in die Datenanalyse ein." aria-label="Testen">${ICON_SPEAK}</button></div>
+    </div>
+    <div class="sub" style="margin:8px 4px 0">Tipp: Bessere Stimmen bekommst du in den iPad-Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Deutsch (z. B. „Anna (Erweitert)“).</div>
+    <h2>Daten</h2>
+    <div class="panel">
+      <div class="setrow"><div class="lbl">Backup exportieren<small>Fortschritt + eigene Wörter als JSON-Datei</small></div><button class="btn small" id="exp">Exportieren</button></div>
+      <div class="setrow"><div class="lbl">Backup importieren<small>ersetzt den aktuellen Stand</small></div><button class="btn small" id="imp">Importieren</button><input type="file" id="file" accept="application/json,.json" hidden></div>
+      <div class="setrow"><div class="lbl">Fortschritt zurücksetzen<small>eigene Wörter bleiben erhalten</small></div><button class="btn small danger" id="wipe">Zurücksetzen</button></div>
+    </div>
+    <h2>So funktioniert’s</h2>
+    <div class="panel sub" style="font-size:15px">
+      Wie bei Anki: Neue Karten kommen nach 1 und 10 Minuten zurück, danach in wachsenden Abständen (1 Tag, 3 Tage, eine Woche …).
+      <b>Nochmal</b> = vergessen, <b>Schwer</b> = mit Mühe, <b>Gut</b> = gewusst, <b>Leicht</b> = sofort gewusst.
+      Mit Tastatur: Leertaste = umdrehen, 1–4 = bewerten. DE → RU und RU → DE haben getrennten Fortschritt.
+      <br><br>Die Daten liegen nur auf diesem Gerät – mach ab und zu ein Backup.
+    </div>
+    <div class="sub" style="text-align:center;margin-top:18px">Merkwort · v1.0</div>`;
+  $('#npd').onchange = e => { S.settings.newPerDay = +e.target.value; save(); };
+  $('#auto').onclick = e => { S.settings.autoSpeak = !S.settings.autoSpeak; e.currentTarget.classList.toggle('on', S.settings.autoSpeak); save(); };
+  $('#rate').oninput = e => { S.settings.rate = +e.target.value; $('#rv').textContent = S.settings.rate.toFixed(2).replace('.', ',') + '×'; save(); };
+  $('#voice').onchange = e => { S.settings.voice = e.target.value; save(); };
+  $('#exp').onclick = exportData;
+  $('#imp').onclick = () => $('#file').click();
+  $('#file').onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try { const d = JSON.parse(await f.text()); if (!d || typeof d.cards !== 'object') throw 0;
+      if (!confirm('Aktuellen Stand durch das Backup ersetzen?')) return;
+      const def = defaults(); S = {...def, ...d, settings:{...def.settings, ...(d.settings||{})}}; save(); toast('Backup geladen'); setTab('home');
+    } catch(err){ toast('Ungültige Datei'); }
+  };
+  $('#wipe').onclick = () => { if (!confirm('Gesamten Lernfortschritt löschen?')) return; S.cards = {}; S.days = {}; save(); toast('Fortschritt gelöscht'); };
+}
+async function exportData(){
+  const name = `merkwort-backup-${dayKey()}.json`;
+  const blob = new Blob([JSON.stringify(S)], {type:'application/json'});
+  try { const file = new File([blob], name, {type:'application/json'});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return; }
+  } catch(e){ if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+// ───────── boot ─────────
+document.addEventListener('visibilitychange', () => { if (!document.hidden && tab === 'home' && !document.body.classList.contains('studying')) viewHome(); });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+window.__wz = {sched, check, buckets, get S(){ return S; }};
+setTab('home');
+})();
+</script>
+</body>
+</html>
