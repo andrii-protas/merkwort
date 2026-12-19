@@ -9,6 +9,7 @@ export type LessonStep =
   | (Base & { kind: 'intro'; title: string; subtitle: string })
   | (Base & { kind: 'word'; sense_id: Uuid; article: string | null; lemma: string; plural: string | null; grammar: string | null; ru: string; say: string })
   | (Base & { kind: 'example'; sense_id: Uuid; de: string; ru: string | null; highlight: string; say: string })
+  | (Base & { kind: 'story'; sense_id: Uuid; headline: string; text: string; lang: string })
   | (Base & { kind: 'recall'; sense_id: Uuid; prompt_ru: string; answer: string; article: string | null; think_ms: number; say: string })
   | (Base & { kind: 'quiz'; sense_id: Uuid; prompt: string; prompt_lang: 'ru' | 'de'; options: string[]; correct: number; think_ms: number; say: string | null })
   | (Base & { kind: 'summary' });
@@ -48,6 +49,7 @@ export function buildLesson(content: ContentBundle, senses: Sense[], opts: Build
   const lex = new Map(content.lexemes.map(l => [l.id, l]));
   const ex = new Map<string, (typeof content.examples)[number]>();
   for (const e of content.examples) if (!ex.has(e.sense_id)) ex.set(e.sense_id, e);
+  const story = new Map((content.stories ?? []).map(st => [st.sense_id, st]));
   const full = (s: Sense) => { const l = lex.get(s.lexeme_id)!; return l.gender ? `${l.gender} ${l.lemma}` : l.lemma; };
 
   const steps: LessonStep[] = [{ id: 'intro', kind: 'intro', title: `${senses.length} neue Wörter`, subtitle: 'Schau zu, hör zu, erinnere dich.' }];
@@ -56,6 +58,8 @@ export function buildLesson(content: ContentBundle, senses: Sense[], opts: Build
     const l = lex.get(s.lexeme_id)!;
     steps.push({ id: `w${i}`, kind: 'word', sense_id: s.id, article: l.gender, lemma: l.lemma, plural: l.forms.plural ?? null, grammar: s.grammar, ru: s.translation, say: full(s) });
     const e = ex.get(s.id);
+    const st = story.get(s.id);
+    if (st) steps.push({ id: `s${i}`, kind: 'story', sense_id: s.id, headline: full(s), text: st.text, lang: st.lang });
     if (e) steps.push({ id: `e${i}`, kind: 'example', sense_id: s.id, de: e.text, ru: e.translation, highlight: findHighlight(e.text, l.lemma), say: e.text });
     // Вспоминание идёт с задержкой: слово i проверяется после показа слова i+1 (интервал внутри урока).
     if (i > 0) steps.push(recall(senses[i - 1]!, i - 1));

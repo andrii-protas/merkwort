@@ -51,4 +51,6 @@ export interface Sense {
 export interface Example {
   id: Uuid; sense_id: Uuid; text: string; translation: string | null; source: string;
 }
-export interface ContentBundle { lexemes: Lexeme[]; senses: Sense[]; examples: Example[] }
+/** Короткий рассказ о слове: происхождение, ловушки, где встречается. Озвучивается в уроке. */
+export interface Story { sense_id: Uuid; lang: string; text: string }
+export interface ContentBundle { lexemes: Lexeme[]; senses: Sense[]; examples: Example[]; stories?: Story[] }

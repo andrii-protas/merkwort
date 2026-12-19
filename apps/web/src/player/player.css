@@ -31,6 +31,7 @@
 .sentence .hl { color: #ffd479; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
 @keyframes wordin { to { opacity: 1; transform: none; } }
 .prompt { font-size: clamp(26px, 6vw, 42px); font-weight: 700; margin: 0; max-width: 22ch; }
+.ring-ph { width: 110px; height: 110px; }
 .ring { width: 110px; height: 110px; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 7; }
 .ring .track { stroke: rgba(255,255,255,.14); }
@@ -63,3 +64,9 @@
   .choices { width: min(640px, 100%); gap: 12px; }
   .choice { font-size: 22px; min-height: 68px; padding: 16px 20px; }
 }
+
+.storyhead { font-size: clamp(30px, 7vw, 54px); font-weight: 800; margin: 0 0 6px; color: #ffd479; }
+.story { max-width: 30ch; display: flex; flex-direction: column; gap: 10px; }
+.story .line { margin: 0; font-size: clamp(19px, 4.4vw, 28px); line-height: 1.35; font-weight: 600; opacity: 0; transform: translateY(12px); transition: opacity .5s, transform .5s, color .4s; color: rgba(255,255,255,.55); }
+.story .line.show { opacity: 1; transform: none; }
+.story .line.now { color: #fff; }

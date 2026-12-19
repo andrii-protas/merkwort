@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AttentionTracker, type LessonScript, type LessonStep } from '@merkwort/core';
 import { Cancelled, Runner } from './runner';
 import { lessonLog } from '../services';
+import { sfx, unlockAudio } from '../adapters/audio';
 import './player.css';
 
 interface Props { script: LessonScript; userId: string | null; onExit: (finished: boolean) => void; onMore: () => void }
@@ -32,7 +33,7 @@ export function LessonPlayer({ script, userId, onExit, onMore }: Props) {
 
   const togglePause = () => {
     const r = runner.current; if (!r) return;
-    if (r.isPaused) { r.resume(); setPaused(false); log.interaction('resume', step); }
+    if (r.isPaused) { unlockAudio(); r.resume(); setPaused(false); log.interaction('resume', step); }
     else { r.pause(); setPaused(true); log.interaction('pause', step); }
   };
 
@@ -63,6 +64,7 @@ function Scene(p: SceneProps) {
   const { step, runnerRef, log, onDone } = p;
   const [phase, setPhase] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
+  const [timer, setTimer] = useState(false);
   const att = useRef(new AttentionTracker());
 
   useEffect(() => {
@@ -71,19 +73,32 @@ function Scene(p: SceneProps) {
     log.step(step);
     const run = async () => {
       switch (step.kind) {
-        case 'intro': await r.wait(2600); return onDone();
+        case 'intro':
+          sfx('whoosh'); await r.wait(600); await r.say(`${step.title}. Los geht's!`); await r.wait(500); return onDone();
         case 'word':
-          await r.wait(500); await r.say(step.say); await r.wait(400);
-          setPhase(1); await r.wait(2200); await r.say(step.say); await r.wait(900); return onDone();
+          sfx('pop'); await r.wait(450); await r.say(step.say); await r.wait(500);
+          setPhase(1); await r.say(step.ru, 'ru-RU'); await r.wait(600);
+          if (step.plural) { await r.say(step.plural); await r.wait(300); }
+          await r.say(step.say); await r.wait(800); return onDone();
         case 'example':
-          await r.wait(300); await r.say(step.say); setPhase(1); await r.wait(2600); return onDone();
+          await r.wait(400); await r.say(step.say); await r.wait(300);
+          setPhase(1); if (step.ru) await r.say(step.ru, 'ru-RU'); await r.wait(900); return onDone();
+        case 'story': {
+          sfx('whoosh'); await r.wait(500);
+          const parts = sentences(step.text);
+          for (let k = 0; k < parts.length; k++) { setPhase(k + 1); await sayMixed(r, parts[k]!); await r.wait(250); }
+          await r.wait(900); return onDone();
+        }
         case 'recall':
-          await r.wait(step.think_ms);
+          sfx('whoosh'); await r.wait(300); await r.say(step.prompt_ru, 'ru-RU');
+          setTimer(true);
+          for (let left = step.think_ms; left > 0; left -= 1000) { sfx('tick'); await r.wait(Math.min(1000, left)); }
           reveal(); return;
         case 'quiz':
-          if (step.say) await r.say(step.say);
+          sfx('whoosh'); await r.wait(300);
+          await r.say(step.prompt, step.prompt_lang === 'ru' ? 'ru-RU' : 'de-DE');
           return;
-        case 'summary': return;
+        case 'summary': sfx('done'); await r.wait(500); await r.say('Super gemacht!'); return;
       }
     };
     run().catch(e => { if (!(e instanceof Cancelled)) console.error(e); });
@@ -99,7 +114,7 @@ function Scene(p: SceneProps) {
     if (step.kind !== 'recall' || revealedAt.current) return;
     revealedAt.current = Date.now();
     log.reveal(step, att.current.finish(revealedAt.current));
-    setPhase(1);
+    setPhase(1); sfx('pop');
     runnerRef.current?.say(step.say).catch(() => {});
   }
 
@@ -134,6 +149,19 @@ function Scene(p: SceneProps) {
       );
     }
 
+    case 'story': {
+      const parts = sentences(step.text);
+      return (
+        <div className="scene center">
+          <div className="kicker fade">💡 Wusstest du?</div>
+          <h2 className="storyhead rise">{step.headline}</h2>
+          <div className="story">
+            {parts.map((t, k) => <p key={k} className={`line ${k < phase ? 'show' : ''} ${k === phase - 1 ? 'now' : ''}`}>{t}</p>)}
+          </div>
+        </div>
+      );
+    }
+
     case 'recall':
       return (
         <div className="scene center">
@@ -141,7 +169,7 @@ function Scene(p: SceneProps) {
           <h2 className="prompt rise">{step.prompt_ru}</h2>
           {phase === 0 ? (
             <>
-              <Ring ms={step.think_ms} paused={p.paused} />
+              {timer ? <Ring ms={step.think_ms} paused={p.paused} /> : <div className="ring-ph" />}
               <button className="ghostbtn fade d2" onClick={() => { log.interaction('reveal_early', step); reveal(); }}>Zeigen</button>
             </>
           ) : (
@@ -183,7 +211,7 @@ function Scene(p: SceneProps) {
           <p className="sub fade d2">Erinnert: {r.filter(Boolean).length} von {r.length} · Test: {q.filter(Boolean).length} von {q.length}</p>
           <div className="choices two rise d3">
             <button className="choice" onClick={p.onFinish}>Fertig</button>
-            <button className="choice good" onClick={p.onMore}>Noch 5 Wörter</button>
+            <button className="choice good" onClick={() => { unlockAudio(); p.onMore(); }}>Noch 5 Wörter</button>
           </div>
         </div>
       );
@@ -192,6 +220,7 @@ function Scene(p: SceneProps) {
 
   function answerRecall(knew: boolean) {
     if (step.kind !== 'recall') return;
+    sfx(knew ? 'good' : 'bad');
     log.recall(step, knew);
     p.setScore(s => ({ ...s, recall: { ...s.recall, [step.sense_id]: knew } }));
     onDone();
@@ -201,6 +230,7 @@ function Scene(p: SceneProps) {
     if (step.kind !== 'quiz' || picked !== null) return;
     setPicked(i);
     const ok = i === step.correct;
+    sfx(ok ? 'good' : 'bad');
     log.quiz(step, i, ok, att.current.finish(Date.now()));
     p.setScore(s => ({ ...s, quiz: { ...s.quiz, [step.sense_id]: ok } }));
     const r = runnerRef.current!;
@@ -218,4 +248,23 @@ function Ring({ ms, paused }: { ms: number; paused: boolean }) {
       <circle cx="50" cy="50" r="44" className="prog" style={{ animationDuration: `${ms}ms`, animationPlayState: paused ? 'paused' : 'running' }} />
     </svg>
   );
+}
+
+/** Предложения рассказа: показываются и озвучиваются по одному, как субтитры. */
+function sentences(text: string): string[] {
+  return text.split(/(?<=[.!?])\s+(?=[A-ZА-ЯЁÄÖÜ])/u).map(t => t.trim()).filter(Boolean);
+}
+
+/** Русский текст с немецкими вставками: каждый кусок своим голосом, чтобы немецкие слова звучали по-немецки. */
+async function sayMixed(r: Runner, text: string) {
+  const re = /[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9 ,'’-]*[A-Za-zÄÖÜäöüß0-9]|[A-Za-zÄÖÜäöüß]/g;
+  let last = 0;
+  for (const m of text.matchAll(re)) {
+    const ru = text.slice(last, m.index).replace(/^[\s,.:;!?]+|[\s,:;]+$/g, '');
+    if (/[а-яё]/i.test(ru)) await r.say(ru, 'ru-RU');
+    await r.say(m[0], 'de-DE');
+    last = m.index! + m[0].length;
+  }
+  const tail = text.slice(last).replace(/^[\s,.:;!?]+/, '');
+  if (/[а-яё]/i.test(tail)) await r.say(tail, 'ru-RU');
 }

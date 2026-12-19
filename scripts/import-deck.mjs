@@ -24,7 +24,9 @@ vm.runInNewContext(fs.readFileSync(path.join(root, 'deck.js'), 'utf8'), ctx);
 const rows = ctx.window.DECK;
 const POS = { n: 'noun', v: 'verb', a: 'adj', p: 'expr' };
 
-const lexemes = [], senses = [], examples = [];
+const lexemes = [], senses = [], examples = [], stories = [];
+const storyFile = path.join(root, 'content/stories.ru.json');
+const storyByLemma = fs.existsSync(storyFile) ? JSON.parse(fs.readFileSync(storyFile, 'utf8')) : {};
 const seen = new Map();
 for (const [topic, typ, art, word, plural, ru, ex, exRu, grammar] of rows) {
   const lemma = art ? `${art} ${word}` : word;
@@ -41,13 +43,14 @@ for (const [topic, typ, art, word, plural, ru, ex, exRu, grammar] of rows) {
   const sense = { id: uuidv5(senseKey), key: senseKey, lexeme_id: lex.id, idx, translation: ru,
     translation_lang: 'ru', topic, grammar: grammar || null, legacy_id: idx === 0 ? `b:${lemma}` : null };
   senses.push(sense);
+  if (idx === 0 && storyByLemma[lemma]) stories.push({ sense_id: sense.id, lang: 'ru', text: storyByLemma[lemma] });
   if (ex) examples.push({ id: uuidv5(`${senseKey}|ex|0`), sense_id: sense.id, text: ex, translation: exRu || null, source: 'legacy' });
 }
 lexemes.forEach(l => delete l.senseCount);
 
 const out = path.join(root, 'apps/web/src/content/deck.json');
 fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, JSON.stringify({ lexemes, senses, examples }, null, 1) + '\n');
+fs.writeFileSync(out, JSON.stringify({ lexemes, senses, examples, stories }, null, 1) + '\n');
 
 const q = v => v == null ? 'null' : `'${String(v).replace(/'/g, "''")}'`;
 const j = v => `${q(JSON.stringify(v))}::jsonb`;
@@ -55,8 +58,9 @@ const sql = [
   '-- Сгенерировано scripts/import-deck.mjs из deck.js. Не редактировать руками.',
   ...lexemes.map(l => `insert into public.lexemes (id, key, lang, lemma, pos, gender, forms) values (${q(l.id)}, ${q(l.key)}, 'de', ${q(l.lemma)}, ${q(l.pos)}, ${q(l.gender)}, ${j(l.forms)}) on conflict (id) do nothing;`),
   ...senses.map(s => `insert into public.senses (id, key, lexeme_id, idx, translation, translation_lang, topic, grammar, legacy_id) values (${q(s.id)}, ${q(s.key)}, ${q(s.lexeme_id)}, ${s.idx}, ${q(s.translation)}, 'ru', ${q(s.topic)}, ${q(s.grammar)}, ${q(s.legacy_id)}) on conflict (id) do nothing;`),
+  ...stories.map(st => `insert into public.mnemonics (id, sense_id, text, kind) values (${q(uuidv5(st.sense_id + '|story|ru'))}, ${q(st.sense_id)}, ${q(st.text)}, 'story') on conflict (id) do nothing;`),
   ...examples.map(e => `insert into public.examples (id, sense_id, text, translation, source) values (${q(e.id)}, ${q(e.sense_id)}, ${q(e.text)}, ${q(e.translation)}, 'legacy') on conflict (id) do nothing;`),
 ].join('\n') + '\n';
 fs.writeFileSync(path.join(root, 'supabase/seed.sql'), sql);
 
-console.log(`lexemes ${lexemes.length}, senses ${senses.length}, examples ${examples.length}`);
+console.log(`lexemes ${lexemes.length}, senses ${senses.length}, examples ${examples.length}, stories ${stories.length}`);

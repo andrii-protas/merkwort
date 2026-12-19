@@ -3,6 +3,7 @@ import type { AuthUser } from '@merkwort/core';
 import type { LessonScript } from '@merkwort/core';
 import { APP_VERSION, addTestEvent, auth, backendConfigured, content, newLesson, store, sync } from './services';
 import { LessonPlayer } from './player/LessonPlayer';
+import { stopAudio, unlockAudio } from './adapters/audio';
 import { Login } from './screens/Login';
 
 export function App() {
@@ -48,16 +49,16 @@ export function App() {
 
   if (lesson) return (
     <LessonPlayer key={lesson.id} script={lesson} userId={user?.id ?? null}
-      onExit={() => { setLesson(null); refresh(); if (user) doSync(user); }}
+      onExit={() => { stopAudio(); setLesson(null); refresh(); if (user) doSync(user); }}
       onMore={async () => { setLesson(null); await startLesson(); refresh(); }} />
   );
 
   return (
     <main className="wrap">
       <h1>Merkwort <span className="tag">v2 · alpha</span></h1>
-      <button className="hero" onClick={startLesson}>
+      <button className="hero" onClick={() => { unlockAudio("Los geht's!"); startLesson(); }}>
         <span className="play">▶</span>
-        <span><b>Lektion starten</b><small>5 neue Wörter · ca. 4 Minuten · Video mit Ton</small></span>
+        <span><b>Lektion starten</b><small>5 neue Wörter · ca. 5 Minuten · mit Ton 🔊</small></span>
       </button>
       <section className="grid">
         <Stat label="Wörter im Bestand" value={content.senses.length} />
