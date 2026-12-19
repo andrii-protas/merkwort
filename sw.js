@@ -1,5 +1,5 @@
 // Merkwort – Service Worker (offline). Bei Änderungen die Version erhöhen.
-const CACHE = 'merkwort-v2';
+const CACHE = 'merkwort-v3';
 const ASSETS = ['./', './index.html', './deck.js', './store.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'];
 

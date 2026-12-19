@@ -296,7 +296,8 @@ function speak(text){
   speechSynthesis.speak(u);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-say]'); if (b){ e.stopPropagation(); speak(b.dataset.say); }
+  const b = e.target.closest('[data-say]'); if (b){ e.stopPropagation(); speak(b.dataset.say);
+    if (window.MerkLog && document.body.classList.contains('studying') && study.card) MerkLog.add({type:'interaction', target:'speak', card:study.card.id, revealed:study.revealed, app:APP_VERSION}); }
 }, true);
 const sayBtn = text => `<button class="speak" data-say="${esc(text)}" aria-label="Aussprechen">${ICON_SPEAK}</button>`;
 
@@ -385,7 +386,7 @@ let study = {card:null, revealed:false, result:null, typed:'', lastId:null, undo
 function startStudy(){ document.body.classList.add('studying'); $$('#tabs button').forEach(b => b.classList.remove('on')); study.lastId = null; study.undo = null; nextCard(); }
 function nextCard(){
   const c = pickNext(study.lastId);
-  study.card = c; study.revealed = false; study.result = null; study.typed = ''; study.shownAt = Date.now(); study.revealedAt = 0;
+  study.card = c; study.revealed = false; study.result = null; study.typed = ''; study.shownAt = Date.now(); study.revealedAt = 0; attBegin(study.shownAt);
   drawStudy();
   if (c && S.settings.autoSpeak && S.settings.dir === 'de') speak(full(c));
 }
@@ -482,14 +483,29 @@ function grade(g){
   study.undo.evId = logReview(c, g, prev, S.cards[k]);
   save(); study.lastId = c.id; nextCard();
 }
+// Aufmerksamkeit: Zeit außerhalb der App und Leerlauf (> 20 s ohne Tippen) zählt nicht als Denkzeit
+const IDLE = 20000;
+const att = {start:0, last:0, hidden:null, inactive:0, n:0};
+function attIdle(now){ const gap = now - att.last; if (gap > IDLE){ att.inactive += gap - IDLE; att.n++; } att.last = now; }
+function attBegin(now){ Object.assign(att, {start:now, last:now, hidden:null, inactive:0, n:0}); }
+function attFinish(now){ if (att.hidden !== null){ att.inactive += now - att.hidden; att.hidden = null; att.last = now; } attIdle(now);
+  const total = now - att.start; return {ms_active: Math.max(0, total - att.inactive), interruptions: att.n}; }
+const studying = () => document.body.classList.contains('studying') && study.card;
+['pointerdown','keydown'].forEach(t => document.addEventListener(t, () => { if (studying() && att.hidden === null) attIdle(Date.now()); }, true));
+document.addEventListener('visibilitychange', () => {
+  if (!studying()) return; const now = Date.now();
+  if (document.hidden){ if (att.hidden === null){ attIdle(now); att.hidden = now; att.n++; } }
+  else if (att.hidden !== null){ att.inactive += now - att.hidden; att.hidden = null; att.last = now; }
+  if (window.MerkLog) MerkLog.add({type:'attention', state:document.hidden ? 'hidden' : 'visible', card:study.card.id, app:APP_VERSION});
+});
 // Ereignis für das Protokoll: jede Bewertung, unveränderlich
 function logReview(c, g, prev, next){
   if (!window.MerkLog) return null;
-  const now = Date.now(), id = MerkLog.uuid();
+  const now = Date.now(), id = MerkLog.uuid(), a = attFinish(now);
   MerkLog.add({id, type:'review', card:c.id, custom:c.id.startsWith('b:') ? 0 : 1, topic:c.t,
     dir:S.settings.dir, grade:g, check:study.result ? study.result.r : null,
     ms_answer:study.revealedAt && study.shownAt ? study.revealedAt - study.shownAt : null,
-    ms_total:study.shownAt ? now - study.shownAt : null,
+    ms_total:study.shownAt ? now - study.shownAt : null, ms_active:a.ms_active, interruptions:a.interruptions,
     state_before:prev ? prev.s : 0, iv_before:prev ? prev.iv : 0, due_before:prev ? prev.due : null,
     state_after:next.s, iv_after:next.iv, due_after:next.due, reps:next.reps, lapses:next.lapses,
     sched:'sm2', app:APP_VERSION});
@@ -632,7 +648,7 @@ function viewSettings(){
     <div class="panel">
       <div class="setrow"><div class="lbl">Backup exportieren<small>Fortschritt + eigene Wörter als JSON-Datei</small></div><button class="btn small" id="exp">Exportieren</button></div>
       <div class="setrow"><div class="lbl">Backup importieren<small>ersetzt den aktuellen Stand</small></div><button class="btn small" id="imp">Importieren</button><input type="file" id="file" accept="application/json,.json" hidden></div>
-      <div class="setrow"><div class="lbl">Lernprotokoll (CSV)<small id="logn">Jede Antwort wird gespeichert</small></div><button class="btn small" id="csv">Exportieren</button></div>
+      <div class="setrow"><div class="lbl">Lernprotokoll (CSV)<small id="logn">Jede Antwort und jeder Tipp wird gespeichert</small></div><button class="btn small" id="csv">Exportieren</button></div>
       <div class="setrow"><div class="lbl">Fortschritt zurücksetzen<small>eigene Wörter bleiben erhalten</small></div><button class="btn small danger" id="wipe">Zurücksetzen</button></div>
     </div>
     <h2>So funktioniert’s</h2>
@@ -643,7 +659,7 @@ function viewSettings(){
       <br><br>Die Daten liegen nur auf diesem Gerät – mach ab und zu ein Backup. Das Backup enthält auch das Lernprotokoll.
     </div>
     <div class="sub" style="text-align:center;margin-top:18px">Merkwort · v${APP_VERSION}</div>`;
-  if (window.MerkLog) MerkLog.count().then(n => { const el = $('#logn'); if (el) el.textContent = n + ' Antworten gespeichert'; }).catch(() => {});
+  if (window.MerkLog) MerkLog.count().then(n => { const el = $('#logn'); if (el) el.textContent = n + ' Ereignisse gespeichert'; }).catch(() => {});
   $('#csv').onclick = exportCsv;
   $('#npd').onchange = e => { S.settings.newPerDay = +e.target.value; save(); };
   $('#auto').onclick = e => { S.settings.autoSpeak = !S.settings.autoSpeak; e.currentTarget.classList.toggle('on', S.settings.autoSpeak); save(); };
