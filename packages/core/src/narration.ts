@@ -38,18 +38,23 @@ export function splitMixed(text: string): Utterance[] {
 /** Все фразы, которые могут прозвучать в уроках по этому контенту. */
 export function allUtterances(content: ContentBundle): Utterance[] {
   const lex = new Map(content.lexemes.map(l => [l.id, l]));
+  const ex = new Map<string, ContentBundle['examples']>();
+  for (const e of content.examples) ex.set(e.sense_id, [...(ex.get(e.sense_id) ?? []), e]);
+  const st = new Map((content.stories ?? []).map(x => [x.sense_id, x]));
   const out: Utterance[] = [...FIXED_PHRASES];
+  // По порядку колоды: первые уроки озвучиваются первыми, даже если лимит закончится посередине.
   for (const s of content.senses) {
     const l = lex.get(s.lexeme_id); if (!l) continue;
     out.push({ text: l.gender ? `${l.gender} ${l.lemma}` : l.lemma, lang: 'de-DE' });
     out.push({ text: s.translation, lang: 'ru-RU' });
     if (l.forms.plural) out.push({ text: l.forms.plural, lang: 'de-DE' });
+    for (const e of ex.get(s.id) ?? []) {
+      out.push({ text: e.text, lang: 'de-DE' });
+      if (e.translation) out.push({ text: e.translation, lang: 'ru-RU' });
+    }
+    const story = st.get(s.id);
+    if (story) for (const t of sentences(story.text)) out.push({ text: t, lang: 'ru-RU' });
   }
-  for (const e of content.examples) {
-    out.push({ text: e.text, lang: 'de-DE' });
-    if (e.translation) out.push({ text: e.translation, lang: 'ru-RU' });
-  }
-  for (const st of content.stories ?? []) for (const s of sentences(st.text)) out.push({ text: s, lang: 'ru-RU' }, ...splitMixed(s));
   const seen = new Set<string>();
   return out.map(u => ({ ...u, text: speakable(u.text) })).filter(u => u.text && !seen.has(u.lang + u.text) && seen.add(u.lang + u.text));
 }
