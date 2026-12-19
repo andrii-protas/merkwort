@@ -162,6 +162,7 @@ body.studying{padding-bottom:var(--safe-b)}
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Mehr</button>
 </nav>
 <script src="deck.js"></script>
+<script src="store.js"></script>
 <script>
 (() => {
 'use strict';
@@ -169,6 +170,7 @@ const TOPICS = {A:'Arbeit & Ausbildung', I:'IT & Daten', M:'Amt & Alltag', G:'Ge
 const TYPES = {n:'Nomen', v:'Verb', a:'Adjektiv / Adverb', p:'Ausdruck'};
 const MIN = 6e4, HOUR = 36e5, DAY = 864e5;
 const KEY = 'merkwort.v1';
+const APP_VERSION = '1.1';
 const ICON_SPEAK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -383,7 +385,7 @@ let study = {card:null, revealed:false, result:null, typed:'', lastId:null, undo
 function startStudy(){ document.body.classList.add('studying'); $$('#tabs button').forEach(b => b.classList.remove('on')); study.lastId = null; study.undo = null; nextCard(); }
 function nextCard(){
   const c = pickNext(study.lastId);
-  study.card = c; study.revealed = false; study.result = null; study.typed = '';
+  study.card = c; study.revealed = false; study.result = null; study.typed = ''; study.shownAt = Date.now(); study.revealedAt = 0;
   drawStudy();
   if (c && S.settings.autoSpeak && S.settings.dir === 'de') speak(full(c));
 }
@@ -468,7 +470,7 @@ function drawStudy(){
   $$('.grades button').forEach(x => x.onclick = () => grade(+x.dataset.g));
 }
 function reveal(){
-  study.revealed = true; drawStudy();
+  study.revealed = true; study.revealedAt = Date.now(); drawStudy();
   if (S.settings.autoSpeak && S.settings.dir !== 'de') speak(full(study.card));
 }
 function grade(g){
@@ -477,11 +479,26 @@ function grade(g){
   study.undo = {k, prev: prev ? {...prev} : undefined, wasNew, dk, card:c};
   S.cards[k] = sched(prev, g);
   t.r++; if (wasNew) t.n[dk] = (t.n[dk]||0) + 1;
+  study.undo.evId = logReview(c, g, prev, S.cards[k]);
   save(); study.lastId = c.id; nextCard();
+}
+// Ereignis für das Protokoll: jede Bewertung, unveränderlich
+function logReview(c, g, prev, next){
+  if (!window.MerkLog) return null;
+  const now = Date.now(), id = MerkLog.uuid();
+  MerkLog.add({id, type:'review', card:c.id, custom:c.id.startsWith('b:') ? 0 : 1, topic:c.t,
+    dir:S.settings.dir, grade:g, check:study.result ? study.result.r : null,
+    ms_answer:study.revealedAt && study.shownAt ? study.revealedAt - study.shownAt : null,
+    ms_total:study.shownAt ? now - study.shownAt : null,
+    state_before:prev ? prev.s : 0, iv_before:prev ? prev.iv : 0, due_before:prev ? prev.due : null,
+    state_after:next.s, iv_after:next.iv, due_after:next.due, reps:next.reps, lapses:next.lapses,
+    sched:'sm2', app:APP_VERSION});
+  return id;
 }
 function doUndo(){
   const u = study.undo; if (!u) return;
   if (u.prev) S.cards[u.k] = u.prev; else delete S.cards[u.k];
+  if (window.MerkLog && u.evId) MerkLog.add({type:'undo', ref:u.evId, card:u.card.id, app:APP_VERSION});
   const t = today(); t.r = Math.max(0, t.r - 1); if (u.wasNew) t.n[u.dk] = Math.max(0, (t.n[u.dk]||0) - 1);
   save(); study.undo = null; study.card = u.card; study.revealed = false; study.result = null; study.typed = ''; study.lastId = null; drawStudy();
 }
@@ -615,6 +632,7 @@ function viewSettings(){
     <div class="panel">
       <div class="setrow"><div class="lbl">Backup exportieren<small>Fortschritt + eigene Wörter als JSON-Datei</small></div><button class="btn small" id="exp">Exportieren</button></div>
       <div class="setrow"><div class="lbl">Backup importieren<small>ersetzt den aktuellen Stand</small></div><button class="btn small" id="imp">Importieren</button><input type="file" id="file" accept="application/json,.json" hidden></div>
+      <div class="setrow"><div class="lbl">Lernprotokoll (CSV)<small id="logn">Jede Antwort wird gespeichert</small></div><button class="btn small" id="csv">Exportieren</button></div>
       <div class="setrow"><div class="lbl">Fortschritt zurücksetzen<small>eigene Wörter bleiben erhalten</small></div><button class="btn small danger" id="wipe">Zurücksetzen</button></div>
     </div>
     <h2>So funktioniert’s</h2>
@@ -622,9 +640,11 @@ function viewSettings(){
       Wie bei Anki: Neue Karten kommen nach 1 und 10 Minuten zurück, danach in wachsenden Abständen (1 Tag, 3 Tage, eine Woche …).
       <b>Nochmal</b> = vergessen, <b>Schwer</b> = mit Mühe, <b>Gut</b> = gewusst, <b>Leicht</b> = sofort gewusst.
       Mit Tastatur: Leertaste = umdrehen, 1–4 = bewerten. DE → RU und RU → DE haben getrennten Fortschritt.
-      <br><br>Die Daten liegen nur auf diesem Gerät – mach ab und zu ein Backup.
+      <br><br>Die Daten liegen nur auf diesem Gerät – mach ab und zu ein Backup. Das Backup enthält auch das Lernprotokoll.
     </div>
-    <div class="sub" style="text-align:center;margin-top:18px">Merkwort · v1.0</div>`;
+    <div class="sub" style="text-align:center;margin-top:18px">Merkwort · v${APP_VERSION}</div>`;
+  if (window.MerkLog) MerkLog.count().then(n => { const el = $('#logn'); if (el) el.textContent = n + ' Antworten gespeichert'; }).catch(() => {});
+  $('#csv').onclick = exportCsv;
   $('#npd').onchange = e => { S.settings.newPerDay = +e.target.value; save(); };
   $('#auto').onclick = e => { S.settings.autoSpeak = !S.settings.autoSpeak; e.currentTarget.classList.toggle('on', S.settings.autoSpeak); save(); };
   $('#rate').oninput = e => { S.settings.rate = +e.target.value; $('#rv').textContent = S.settings.rate.toFixed(2).replace('.', ',') + '×'; save(); };
@@ -635,15 +655,30 @@ function viewSettings(){
     const f = e.target.files[0]; if (!f) return;
     try { const d = JSON.parse(await f.text()); if (!d || typeof d.cards !== 'object') throw 0;
       if (!confirm('Aktuellen Stand durch das Backup ersetzen?')) return;
-      const def = defaults(); S = {...def, ...d, settings:{...def.settings, ...(d.settings||{})}}; save(); toast('Backup geladen'); setTab('home');
+      const ev = Array.isArray(d.events) ? d.events : null; delete d.events;
+      const def = defaults(); S = {...def, ...d, settings:{...def.settings, ...(d.settings||{})}}; save();
+      if (ev && window.MerkLog) await MerkLog.importMany(ev).catch(() => {});
+      toast('Backup geladen'); setTab('home');
     } catch(err){ toast('Ungültige Datei'); }
   };
   $('#wipe').onclick = () => { if (!confirm('Gesamten Lernfortschritt löschen?')) return; S.cards = {}; S.days = {}; save(); toast('Fortschritt gelöscht'); };
 }
 async function exportData(){
   const name = `merkwort-backup-${dayKey()}.json`;
-  const blob = new Blob([JSON.stringify(S)], {type:'application/json'});
-  try { const file = new File([blob], name, {type:'application/json'});
+  const events = window.MerkLog ? await MerkLog.all().catch(() => []) : [];
+  shareFile(new Blob([JSON.stringify({...S, events})], {type:'application/json'}), name);
+}
+async function exportCsv(){
+  if (!window.MerkLog) return toast('Protokoll nicht verfügbar');
+  const ev = await MerkLog.all().catch(() => []);
+  if (!ev.length) return toast('Noch keine Antworten');
+  const cols = [...new Set(ev.flatMap(Object.keys))];
+  const cell = v => { v = v == null ? '' : (typeof v === 'object' ? JSON.stringify(v) : String(v)); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const csv = [cols.join(','), ...ev.map(e => cols.map(k => cell(e[k])).join(','))].join('\n');
+  shareFile(new Blob(['\ufeff' + csv], {type:'text/csv'}), `merkwort-log-${dayKey()}.csv`);
+}
+async function shareFile(blob, name){
+  try { const file = new File([blob], name, {type:blob.type});
     if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:name}); return; }
   } catch(e){ if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
