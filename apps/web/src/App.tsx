@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AuthUser } from '@merkwort/core';
 import type { LessonScript } from '@merkwort/core';
 import { APP_VERSION, addTestEvent, auth, backendConfigured, content, newLesson, store, sync } from './services';
 import { LessonPlayer } from './player/LessonPlayer';
-import { stopAudio, unlockAudio } from './adapters/audio';
+import { stopAudio, unlockAudio, unlockOnFirstTouch } from './adapters/audio';
 import { Login } from './screens/Login';
 
 export function App() {
@@ -33,6 +33,15 @@ export function App() {
     refresh();
     return () => { off(); removeEventListener('online', on); removeEventListener('offline', on); };
   }, [refresh]);
+
+  // Как в ленте: урок стартует сам при открытии приложения, звук с первого касания.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current || user === undefined || (!user && backendConfigured)) return;
+    autoStarted.current = true;
+    unlockOnFirstTouch();
+    startLesson();
+  }, [user, startLesson]);
 
   // Синхронизация при входе, при появлении сети и при возврате в приложение.
   useEffect(() => {

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AttentionTracker, type LessonScript, type LessonStep } from '@merkwort/core';
 import { Cancelled, Runner } from './runner';
 import { lessonLog } from '../services';
-import { sfx, unlockAudio } from '../adapters/audio';
+import { isAudioUnlocked, justUnlocked, onAudioUnlock, sfx, unlockAudio } from '../adapters/audio';
 import './player.css';
 
 interface Props { script: LessonScript; userId: string | null; onExit: (finished: boolean) => void; onMore: () => void }
@@ -11,6 +11,8 @@ type Score = { recall: Record<string, boolean>; quiz: Record<string, boolean> };
 export function LessonPlayer({ script, userId, onExit, onMore }: Props) {
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [sound, setSound] = useState(isAudioUnlocked());
+  useEffect(() => onAudioUnlock(setSound), []);
   const [score, setScore] = useState<Score>({ recall: {}, quiz: {} });
   const log = useMemo(() => lessonLog(script, userId), [script, userId]);
   const runner = useRef<Runner | null>(null);
@@ -33,6 +35,7 @@ export function LessonPlayer({ script, userId, onExit, onMore }: Props) {
 
   const togglePause = () => {
     const r = runner.current; if (!r) return;
+    if (!sound || justUnlocked()) { unlockAudio(); return; } // первое касание включает звук, а не паузу
     if (r.isPaused) { unlockAudio(); r.resume(); setPaused(false); log.interaction('resume', step); }
     else { r.pause(); setPaused(true); log.interaction('pause', step); }
   };
@@ -48,6 +51,7 @@ export function LessonPlayer({ script, userId, onExit, onMore }: Props) {
       )}
       <Scene key={step.id} step={step} runnerRef={runner} log={log} onDone={next} setScore={setScore} score={score} script={script}
         onFinish={() => onExit(true)} onMore={onMore} paused={paused} onTogglePause={togglePause} />
+      {!sound && <button className="unmute" onClick={() => unlockAudio()}>🔇 Tippen für Ton</button>}
       {paused && <div className="pause" onClick={togglePause}><span>▶</span><small>Pausiert · tippen zum Fortsetzen</small></div>}
     </div>
   );

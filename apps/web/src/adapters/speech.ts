@@ -1,5 +1,6 @@
 // Адаптер SpeechPort: голос iPad/iPhone (Web Speech) сейчас, Azure TTS с кэшем позже. Ждёт конца фразы.
 import type { SpeechPort } from '@merkwort/core';
+import { isAudioUnlocked } from './audio';
 
 const cache: Record<string, SpeechSynthesisVoice | null> = {};
 function pick(lang: string) {
@@ -18,6 +19,8 @@ export const speech: SpeechPort & { stop(): void } = {
   speak(text, lang = 'de-DE') {
     return new Promise(resolve => {
       if (!('speechSynthesis' in window) || !text) return resolve();
+      // Звук ещё не разрешён: субтитры идут в темпе речи, голос включится с первого касания.
+      if (!isAudioUnlocked()) { setTimeout(resolve, 600 + text.length * 65); return; }
       speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text.replace(/…|\.\.\./g, ', ').replace(/\(([^)]*)\)/g, ', $1,'));
       u.lang = lang; const v = pick(lang); if (v) u.voice = v;

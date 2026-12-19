@@ -16,7 +16,26 @@ function silentWav(): string {
   return 'data:audio/wav;base64,' + btoa(bin);
 }
 
+let unlocked = false;
+const listeners = new Set<(u: boolean) => void>();
+let unlockedAt = 0;
+export const isAudioUnlocked = () => unlocked;
+/** Касание, которое только что включило звук, не должно ещё и ставить паузу. */
+export const justUnlocked = () => performance.now() - unlockedAt < 700;
+export function onAudioUnlock(cb: (u: boolean) => void) { listeners.add(cb); return () => { listeners.delete(cb); }; }
+
+/** Первое касание где угодно включает звук. Браузеры не дают сайту звучать до первого касания. */
+export function unlockOnFirstTouch() {
+  const h = () => { unlockAudio(); window.removeEventListener('pointerdown', h, true); window.removeEventListener('keydown', h, true); };
+  window.addEventListener('pointerdown', h, true);
+  window.addEventListener('keydown', h, true);
+}
+
 export function unlockAudio(greeting?: string) {
+  const first = !unlocked;
+  unlocked = true;
+  if (first) unlockedAt = performance.now();
+  if (first) listeners.forEach(l => l(true));
   // Safari 16.4+: звук как у плеера, игнорирует переключатель «без звука».
   try { (navigator as unknown as { audioSession?: { type: string } }).audioSession!.type = 'playback'; } catch { /* нет API */ }
   try {
