@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AttentionTracker, sentences, splitMixed, type LessonScript, type LessonStep } from '@merkwort/core';
 import { Cancelled, Runner } from './runner';
-import { speech } from '../adapters/speech';
+import { audioUrl, speech } from '../adapters/speech';
 import { lessonLog } from '../services';
 import { isAudioUnlocked, justUnlocked, onAudioUnlock, sfx, unlockAudio } from '../adapters/audio';
 import './player.css';
@@ -24,7 +24,7 @@ export function LessonPlayer({ script, userId, onExit, onMore }: Props) {
     for (const st of script.steps) {
       if (st.kind === 'word') items.push({ text: st.say, lang: 'de-DE' }, { text: st.ru, lang: 'ru-RU' }, ...(st.plural ? [{ text: st.plural, lang: 'de-DE' }] : []));
       if (st.kind === 'example') items.push({ text: st.say, lang: 'de-DE' }, ...(st.ru ? [{ text: st.ru, lang: 'ru-RU' }] : []));
-      if (st.kind === 'story') for (const t of sentences(st.text)) items.push(...splitMixed(t));
+      if (st.kind === 'story') for (const t of sentences(st.text)) items.push({ text: t, lang: 'ru-RU' });
     }
     speech.prefetch(items);
   }, [script]);
@@ -264,6 +264,8 @@ function Ring({ ms, paused }: { ms: number; paused: boolean }) {
   );
 }
 
+/** Есть mp3 всей фразы (один многоязычный голос) — играем целиком, иначе кусками разными голосами. */
 async function sayMixed(r: Runner, text: string) {
+  if (await audioUrl(text, 'ru-RU')) return r.say(text, 'ru-RU');
   for (const u of splitMixed(text)) await r.say(u.text, u.lang);
 }

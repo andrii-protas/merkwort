@@ -1,10 +1,14 @@
 // Адаптер SpeechPort. Сначала заранее озвученный mp3 (нейроголос), если его нет, голос браузера.
-import { audioKeySource, type Lang, type SpeechPort } from '@merkwort/core';
+import { audioKeySource, type Lang, type SpeechPort, type VoiceConfig } from '@merkwort/core';
 import { isAudioUnlocked } from './audio';
 
 const BASE = import.meta.env.BASE_URL;
-let bank: Promise<Set<string>> | null = null;
-const loadBank = () => (bank ??= fetch(`${BASE}audio/index.json`).then(r => (r.ok ? r.json() : { keys: [] })).then(d => new Set<string>(d.keys)).catch(() => new Set<string>()));
+type Bank = { cfg: VoiceConfig | null; keys: Set<string> };
+let bank: Promise<Bank> | null = null;
+const loadBank = () => (bank ??= fetch(`${BASE}audio/index.json`)
+  .then(r => (r.ok ? r.json() : {}))
+  .then((d: Partial<VoiceConfig> & { keys?: string[] }) => ({ cfg: d.voices ? (d as VoiceConfig) : null, keys: new Set(d.keys ?? []) }))
+  .catch(() => ({ cfg: null, keys: new Set<string>() })));
 loadBank();
 
 async function sha16(s: string) {
@@ -13,8 +17,10 @@ async function sha16(s: string) {
 }
 export async function audioUrl(text: string, lang: string): Promise<string | null> {
   if (lang !== 'de-DE' && lang !== 'ru-RU') return null;
-  const k = await sha16(audioKeySource({ text, lang: lang as Lang }));
-  return (await loadBank()).has(k) ? `${BASE}audio/${k}.mp3` : null;
+  const b = await loadBank();
+  if (!b.cfg) return null;
+  const k = await sha16(audioKeySource({ text, lang: lang as Lang }, b.cfg));
+  return b.keys.has(k) ? `${BASE}audio/${k}.mp3` : null;
 }
 
 let player: HTMLAudioElement | null = null;

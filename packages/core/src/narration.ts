@@ -49,18 +49,15 @@ export function allUtterances(content: ContentBundle): Utterance[] {
     out.push({ text: e.text, lang: 'de-DE' });
     if (e.translation) out.push({ text: e.translation, lang: 'ru-RU' });
   }
-  for (const st of content.stories ?? []) for (const s of sentences(st.text)) out.push(...splitMixed(s));
+  for (const st of content.stories ?? []) for (const s of sentences(st.text)) out.push({ text: s, lang: 'ru-RU' }, ...splitMixed(s));
   const seen = new Set<string>();
   return out.map(u => ({ ...u, text: speakable(u.text) })).filter(u => u.text && !seen.has(u.lang + u.text) && seen.add(u.lang + u.text));
 }
 
-/** Голоса заранее озвученных mp3. Смена голоса = новые ключи, старые файлы просто перестают использоваться. */
-export const VOICES: Record<Lang, { name: string; rate: number }> = {
-  'de-DE': { name: 'de-DE-Chirp3-HD-Kore', rate: 0.92 },
-  'ru-RU': { name: 'ru-RU-Chirp3-HD-Charon', rate: 1.0 },
-};
-/** Строка, из которой считается имя mp3 (sha1, первые 16 hex). Одинаково в скрипте и в браузере. */
-export function audioKeySource(u: Utterance): string {
-  const v = VOICES[u.lang];
-  return `${v.name}|${v.rate}|${speakable(u.text)}`;
+/** Настройки озвучки: лежат в audio/index.json, чтобы браузер считал те же имена файлов, что и скрипт. */
+export interface VoiceConfig { provider: string; model: string; voices: Record<Lang, string> }
+
+/** Строка, из которой считается имя mp3 (sha1, первые 16 hex). Смена голоса = новые файлы. */
+export function audioKeySource(u: Utterance, cfg: VoiceConfig): string {
+  return `${cfg.provider}|${cfg.model}|${cfg.voices[u.lang]}|${speakable(u.text)}`;
 }
