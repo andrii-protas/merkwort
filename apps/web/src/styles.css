@@ -1,0 +1,24 @@
+:root { color-scheme: light dark; --bg:#f6f7f9; --fg:#14161a; --sub:#6b7280; --card:#fff; --line:#e5e7eb; --acc:#2563eb; --err:#dc2626; }
+@media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --fg:#eef0f3; --sub:#9aa3af; --card:#181b21; --line:#2a2f37; --acc:#60a5fa; --err:#f87171; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+.wrap { max-width: 760px; margin: 0 auto; padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+.narrow { max-width: 440px; }
+h1 { font-size: 30px; margin: 8px 0 16px; }
+.tag { font-size: 13px; font-weight: 600; color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
+.sub { color: var(--sub); font-size: 15px; }
+.err { color: var(--err); font-size: 15px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat, .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.stat .v { font-size: 28px; font-weight: 700; }
+.stat .l { color: var(--sub); font-size: 14px; }
+.row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); gap: 12px; }
+.row b { overflow-wrap: anywhere; text-align: right; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.btn { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 12px; padding: 12px 16px; min-height: 44px; cursor: pointer; }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+.btn.ghost { background: transparent; }
+.btn.wide { width: 100%; margin-top: 8px; }
+.btn:disabled { opacity: .6; }
+input { font: inherit; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); min-height: 44px; }
+.or { text-align: center; color: var(--sub); font-size: 14px; margin: 16px 0 8px; }
