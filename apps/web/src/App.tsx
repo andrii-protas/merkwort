@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { AuthUser } from '@merkwort/core';
-import { APP_VERSION, addTestEvent, auth, backendConfigured, content, store, sync } from './services';
+import type { LessonScript } from '@merkwort/core';
+import { APP_VERSION, addTestEvent, auth, backendConfigured, content, newLesson, store, sync } from './services';
+import { LessonPlayer } from './player/LessonPlayer';
 import { Login } from './screens/Login';
 
 export function App() {
@@ -8,6 +10,12 @@ export function App() {
   const [counts, setCounts] = useState({ total: 0, unsynced: 0 });
   const [msg, setMsg] = useState('');
   const [online, setOnline] = useState(navigator.onLine);
+  const [lesson, setLesson] = useState<LessonScript | null>(null);
+  const startLesson = useCallback(async () => {
+    const l = await newLesson(5);
+    if (!l.sense_ids.length) { setMsg('Alle Wörter schon gesehen 🎉'); return; }
+    setLesson(l);
+  }, []);
 
   const refresh = useCallback(async () => setCounts(await store.countEvents()), []);
   const doSync = useCallback(async (u: AuthUser) => {
@@ -38,9 +46,19 @@ export function App() {
   if (user === undefined) return <main className="wrap"><p className="sub">Lädt …</p></main>;
   if (!user && backendConfigured) return <Login onDone={setUser} />;
 
+  if (lesson) return (
+    <LessonPlayer key={lesson.id} script={lesson} userId={user?.id ?? null}
+      onExit={() => { setLesson(null); refresh(); if (user) doSync(user); }}
+      onMore={async () => { setLesson(null); await startLesson(); refresh(); }} />
+  );
+
   return (
     <main className="wrap">
-      <h1>Merkwort <span className="tag">v2 · Fundament</span></h1>
+      <h1>Merkwort <span className="tag">v2 · alpha</span></h1>
+      <button className="hero" onClick={startLesson}>
+        <span className="play">▶</span>
+        <span><b>Lektion starten</b><small>5 neue Wörter · ca. 4 Minuten · Video mit Ton</small></span>
+      </button>
       <section className="grid">
         <Stat label="Wörter im Bestand" value={content.senses.length} />
         <Stat label="Ereignisse im Protokoll" value={counts.total} />

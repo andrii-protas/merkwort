@@ -96,3 +96,33 @@ describe('attention', () => {
     expect(t.finish(2_400)).toEqual({ ms_answer: 2_400, ms_active: 2_400, interruptions: 0 });
   });
 });
+
+import { buildLesson, pickNewSenses } from '../src';
+describe('lesson', () => {
+  const content = deck as never as import('../src').ContentBundle;
+  it('урок на 5 слов: слово, пример, отложенное вспоминание, 5 вопросов ABCD', () => {
+    let k = 0; let seed = 1;
+    const senses = pickNewSenses(content, [], 5);
+    const l = buildLesson(content, senses, { uuid: () => `L${++k}`, random: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) });
+    const kinds = l.steps.map(s => s.kind);
+    expect(kinds.filter(k => k === 'word')).toHaveLength(5);
+    expect(kinds.filter(k => k === 'recall')).toHaveLength(5);
+    expect(kinds.filter(k => k === 'quiz')).toHaveLength(5);
+    expect(kinds[0]).toBe('intro'); expect(kinds.at(-1)).toBe('summary');
+    // вспоминание слова идёт после показа следующего слова
+    const firstRecall = l.steps.findIndex(s => s.kind === 'recall');
+    expect(l.steps.slice(0, firstRecall).filter(s => s.kind === 'word')).toHaveLength(2);
+    for (const q of l.steps.filter(s => s.kind === 'quiz')) {
+      if (q.kind !== 'quiz') continue;
+      expect(q.options).toHaveLength(4);
+      expect(new Set(q.options).size).toBe(4);
+      expect(q.correct).toBeGreaterThanOrEqual(0);
+    }
+  });
+  it('новые слова не повторяют уже виденные', () => {
+    const first = pickNewSenses(content, [], 5);
+    const ev = first.map(s => ({ sense_id: s.id }) as never);
+    const next = pickNewSenses(content, ev, 5);
+    expect(next.some(s => first.includes(s))).toBe(false);
+  });
+});

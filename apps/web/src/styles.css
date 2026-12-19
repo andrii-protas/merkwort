@@ -22,3 +22,9 @@ h1 { font-size: 30px; margin: 8px 0 16px; }
 .btn:disabled { opacity: .6; }
 input { font: inherit; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); min-height: 44px; }
 .or { text-align: center; color: var(--sub); font-size: 14px; margin: 16px 0 8px; }
+.hero { display: flex; align-items: center; gap: 16px; width: 100%; text-align: left; font: inherit; color: #fff; border: 0; cursor: pointer; margin-bottom: 16px;
+  padding: 22px; border-radius: 22px; background: linear-gradient(135deg, #2b4a8c, #6b3fa0); box-shadow: 0 10px 30px rgba(43,74,140,.35); }
+.hero .play { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; font-size: 22px; flex: none; }
+.hero b { display: block; font-size: 22px; }
+.hero small { display: block; opacity: .85; font-size: 15px; margin-top: 2px; }
+.hero:active { transform: scale(.99); }
