@@ -7,6 +7,10 @@
     "build": "pnpm -r build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "import-deck": "node scripts/import-deck.mjs"
+    "import-deck": "node scripts/import-deck.mjs",
+    "tts": "tsx scripts/tts-build.mts"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
   }
 }

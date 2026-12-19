@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AttentionTracker, type LessonScript, type LessonStep } from '@merkwort/core';
+import { AttentionTracker, sentences, splitMixed, type LessonScript, type LessonStep } from '@merkwort/core';
 import { Cancelled, Runner } from './runner';
+import { speech } from '../adapters/speech';
 import { lessonLog } from '../services';
 import { isAudioUnlocked, justUnlocked, onAudioUnlock, sfx, unlockAudio } from '../adapters/audio';
 import './player.css';
@@ -18,6 +19,15 @@ export function LessonPlayer({ script, userId, onExit, onMore }: Props) {
   const runner = useRef<Runner | null>(null);
   const step = script.steps[idx]!;
 
+  useEffect(() => {
+    const items: { text: string; lang: string }[] = [];
+    for (const st of script.steps) {
+      if (st.kind === 'word') items.push({ text: st.say, lang: 'de-DE' }, { text: st.ru, lang: 'ru-RU' }, ...(st.plural ? [{ text: st.plural, lang: 'de-DE' }] : []));
+      if (st.kind === 'example') items.push({ text: st.say, lang: 'de-DE' }, ...(st.ru ? [{ text: st.ru, lang: 'ru-RU' }] : []));
+      if (st.kind === 'story') for (const t of sentences(st.text)) items.push(...splitMixed(t));
+    }
+    speech.prefetch(items);
+  }, [script]);
   useEffect(() => { log.session('start'); return () => { log.session('end', { reached: idxRef.current, total: script.steps.length }); }; }, [log, script.steps.length]);
   const idxRef = useRef(0); idxRef.current = idx;
 
@@ -254,21 +264,6 @@ function Ring({ ms, paused }: { ms: number; paused: boolean }) {
   );
 }
 
-/** Предложения рассказа: показываются и озвучиваются по одному, как субтитры. */
-function sentences(text: string): string[] {
-  return text.split(/(?<=[.!?])\s+(?=[A-ZА-ЯЁÄÖÜ])/u).map(t => t.trim()).filter(Boolean);
-}
-
-/** Русский текст с немецкими вставками: каждый кусок своим голосом, чтобы немецкие слова звучали по-немецки. */
 async function sayMixed(r: Runner, text: string) {
-  const re = /[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß0-9 ,'’-]*[A-Za-zÄÖÜäöüß0-9]|[A-Za-zÄÖÜäöüß]/g;
-  let last = 0;
-  for (const m of text.matchAll(re)) {
-    const ru = text.slice(last, m.index).replace(/^[\s,.:;!?]+|[\s,:;]+$/g, '');
-    if (/[а-яё]/i.test(ru)) await r.say(ru, 'ru-RU');
-    await r.say(m[0], 'de-DE');
-    last = m.index! + m[0].length;
-  }
-  const tail = text.slice(last).replace(/^[\s,.:;!?]+/, '');
-  if (/[а-яё]/i.test(tail)) await r.say(tail, 'ru-RU');
+  for (const u of splitMixed(text)) await r.say(u.text, u.lang);
 }

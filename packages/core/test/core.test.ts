@@ -126,3 +126,18 @@ describe('lesson', () => {
     expect(next.some(s => first.includes(s))).toBe(false);
   });
 });
+
+import { allUtterances, splitMixed } from '../src';
+describe('narration', () => {
+  it('немецкие вставки в русском рассказе уходят немецкому голосу', () => {
+    expect(splitMixed('Корень тут werben, добиваться.')).toEqual([
+      { text: 'Корень тут', lang: 'ru-RU' }, { text: 'werben', lang: 'de-DE' }, { text: 'добиваться.', lang: 'ru-RU' },
+    ]);
+  });
+  it('весь банк озвучки умещается в бесплатный лимит', () => {
+    const u = allUtterances(deck as never);
+    const chars = u.reduce((a, x) => a + x.text.length, 0);
+    expect(u.length).toBeGreaterThan(800);
+    expect(chars).toBeLessThan(200_000);
+  });
+});
