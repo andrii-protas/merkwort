@@ -11,6 +11,8 @@ const out = path.join(root, 'apps/web/public/audio');
 const key = process.env.ELEVENLABS_API_KEY;
 const limit = Number(process.argv.find(a => a.startsWith('--limit='))?.split('=')[1] ?? Infinity);
 const dry = process.argv.includes('--dry');
+// Бюджет символов на запуск (Free: 10 000 кредитов в месяц): берём фразы по порядку, пока влезают.
+const budget = Number(process.argv.find(a => a.startsWith('--chars='))?.split('=')[1] ?? Infinity);
 
 // Sarah: мягкий многоязычный голос из стандартной библиотеки. Заменяется переменными без правки кода.
 const DEFAULT_VOICE = 'EXAVITQu4vr4xnSDxMaL';
@@ -24,7 +26,9 @@ const content = JSON.parse(fs.readFileSync(path.join(root, 'apps/web/src/content
 const all = allUtterances(content);
 const name = (u: Utterance) => crypto.createHash('sha1').update(audioKeySource(u, cfg)).digest('hex').slice(0, 16);
 fs.mkdirSync(out, { recursive: true });
-const todo = all.filter(u => !fs.existsSync(path.join(out, name(u) + '.mp3'))).slice(0, limit);
+let spent = 0;
+const todo = all.filter(u => !fs.existsSync(path.join(out, name(u) + '.mp3'))).slice(0, limit)
+  .filter(u => (spent + u.text.length <= budget ? ((spent += u.text.length), true) : false));
 console.log(`фраз всего ${all.length}, новых ${todo.length}, символов ${todo.reduce((a, u) => a + u.text.length, 0)}`);
 if (dry) process.exit(0);
 if (!key) { console.error('нет ELEVENLABS_API_KEY'); process.exit(1); }

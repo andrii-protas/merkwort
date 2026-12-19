@@ -4,9 +4,10 @@ name: Voice
 on:
   workflow_dispatch:
     inputs:
-      limit:
-        description: 'Сколько фраз максимум (пусто = все новые)'
+      chars:
+        description: 'Бюджет символов (Free: 9500, пусто = все новые)'
         required: false
+        default: '9500'
 permissions:
   contents: write
 jobs:
@@ -18,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm tts ${{ inputs.limit && format('--limit={0}', inputs.limit) || '' }}
+      - run: pnpm tts ${{ inputs.chars && format('--chars={0}', inputs.chars) || '' }}
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           ELEVEN_VOICE_DE: ${{ vars.ELEVEN_VOICE_DE }}
