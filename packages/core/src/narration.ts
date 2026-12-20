@@ -36,7 +36,8 @@ export function splitMixed(text: string): Utterance[] {
 }
 
 /** Все фразы, которые могут прозвучать в уроках по этому контенту. */
-export function allUtterances(content: ContentBundle): Utterance[] {
+/** mixedWhole: русские фразы с немецкими вставками целиком (многоязычный голос) или кусками по языкам. */
+export function allUtterances(content: ContentBundle, opts: { mixedWhole?: boolean } = {}): Utterance[] {
   const lex = new Map(content.lexemes.map(l => [l.id, l]));
   const ex = new Map<string, ContentBundle['examples']>();
   for (const e of content.examples) ex.set(e.sense_id, [...(ex.get(e.sense_id) ?? []), e]);
@@ -53,7 +54,7 @@ export function allUtterances(content: ContentBundle): Utterance[] {
       if (e.translation) out.push({ text: e.translation, lang: 'ru-RU' });
     }
     const story = st.get(s.id);
-    if (story) for (const t of sentences(story.text)) out.push({ text: t, lang: 'ru-RU' });
+    if (story) for (const t of sentences(story.text)) out.push(...(opts.mixedWhole ? [{ text: t, lang: 'ru-RU' as Lang }] : splitMixed(t)));
   }
   const seen = new Set<string>();
   return out.map(u => ({ ...u, text: speakable(u.text) })).filter(u => u.text && !seen.has(u.lang + u.text) && seen.add(u.lang + u.text));

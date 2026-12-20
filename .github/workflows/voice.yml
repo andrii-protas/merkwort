@@ -1,13 +1,13 @@
-# Озвучка банка слов голосом ElevenLabs. Запуск: Actions → Voice → Run workflow (ветка v2).
-# Нужен секрет ELEVENLABS_API_KEY. Голоса можно сменить переменными ELEVEN_VOICE_DE / ELEVEN_VOICE_RU.
+# Озвучка банка слов. Запуск: Actions → Voice → Run workflow (ветка v2).
+# Провайдер: переменная TTS_PROVIDER (google по умолчанию, или elevenlabs).
+# Секреты: GOOGLE_TTS_API_KEY или ELEVENLABS_API_KEY.
 name: Voice
 on:
   workflow_dispatch:
     inputs:
       chars:
-        description: 'Бюджет символов (Free: 9500, пусто = все новые)'
+        description: 'Бюджет символов (ElevenLabs Free: 9500; пусто = все новые)'
         required: false
-        default: '9500'
 permissions:
   contents: write
 jobs:
@@ -21,6 +21,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm tts ${{ inputs.chars && format('--chars={0}', inputs.chars) || '' }}
         env:
+          TTS_PROVIDER: ${{ vars.TTS_PROVIDER }}
+          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           ELEVEN_VOICE_DE: ${{ vars.ELEVEN_VOICE_DE }}
           ELEVEN_VOICE_RU: ${{ vars.ELEVEN_VOICE_RU }}
@@ -30,5 +32,5 @@ jobs:
           git config user.name "merkwort-bot"
           git config user.email "merkwort-bot@users.noreply.github.com"
           git add apps/web/public/audio
-          git diff --cached --quiet || git commit -m "Vertonung: neue mp3 (ElevenLabs)"
+          git diff --cached --quiet || git commit -m "Vertonung: neue mp3"
           git push
